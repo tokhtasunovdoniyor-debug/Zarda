@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     const set = await tg(token, 'setWebhook', {
       url,
       secret_token: await webhookSecret(token),
-      allowed_updates: ['channel_post', 'edited_channel_post', 'message'],
+      allowed_updates: ['channel_post', 'edited_channel_post', 'message', 'callback_query'], // callback_query: «📦 Прибыл» buttons
       max_connections: 10,
     });
     webhook = set.ok ? 'connected' : `failed: ${set.description || 'unknown'}`;

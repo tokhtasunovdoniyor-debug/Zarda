@@ -6,8 +6,11 @@
 //     /show 812 (/показать)    show them again
 //     /ig                      Instagram autopost status;  /ig 812 — post 812 to Instagram now;
 //     /ig off | /ig on         pause / resume Instagram autopost (see lib/instagram.js)
+//     /zakaz, /pribyl, /zakazy order arrival notifications for customers (see lib/arrivals.js)
+// • Private chats with customers: /start o1001_<code> links a customer to an order (lib/arrivals.js).
 // The request must carry the secret header set by /api/tg-setup.
 import { CHANNEL, SYNC_FROM_MESSAGE_ID, storeReady, savePost, loadDynamic, setHidden, webhookSecret, tg, redis } from '../lib/tgstore.js';
+import { isOrderCommand, handleOrderCommand, isOrderCallback, handleOrderCallback, handleCustomerMessage, ORDERS_HELP } from '../lib/arrivals.js';
 import { igReady, igConfigured, queueInstagram, queueByMessage, processInstagramQueue, chatNotifier, afterResponse, resultText, IG_DELAY_MS } from '../lib/instagram.js';
 
 const fmt = (n) => new Intl.NumberFormat('ru-RU').format(n).replace(/ /g, ' ');
@@ -25,9 +28,14 @@ async function handleCommand(token, chatId, text) {
   const reply = (t) => tg(token, 'sendMessage', { chat_id: chatId, text: t, disable_web_page_preview: true });
   const help = 'Товары из канала появляются на сайте сами (пост с ценой и фото).\n\n'
     + '/list — последние товары и их номера\n/hide 812 — скрыть товары поста 812 (или номер вида tg812-2)\n/show 812 — снова показать\n\n'
-    + 'Instagram: новые посты с ценой и фото публикуются сами (без цен).\n/ig — статус\n/ig 812 — отправить пост 812 в Instagram сейчас\n/ig off — пауза, /ig on — включить';
+    + 'Instagram: новые посты с ценой и фото публикуются сами (без цен).\n/ig — статус\n/ig 812 — отправить пост 812 в Instagram сейчас\n/ig off — пауза, /ig on — включить\n\n'
+    + ORDERS_HELP;
   if (['/start', '/help', '/помощь'].includes(cmd)) return reply(help);
   if (cmd === '/ig' || cmd === '/инста') return handleInstagram(token, reply, rest);
+  if (isOrderCommand(cmd)) {
+    if (!storeReady()) return reply('База ещё не подключена.');
+    return handleOrderCommand(token, chatId, cmd, text.trim().slice(cmdRaw.length));
+  }
   if (!['/list', '/список', '/hide', '/скрыть', '/show', '/показать'].includes(cmd)) return null;
   if (!storeReady()) return reply('База товаров ещё не подключена.');
   const products = await loadDynamic();
@@ -98,6 +106,13 @@ export default async function handler(req, res) {
     const adminChat = process.env.TELEGRAM_CHAT_ID;
     if (msg?.text?.startsWith('/') && adminChat && String(msg.chat?.id) === String(adminChat)) {
       await handleCommand(token, msg.chat.id, msg.text);
+    } else if (msg?.chat?.type === 'private' && storeReady() && String(msg.chat.id) !== String(adminChat)) {
+      await handleCustomerMessage(token, msg);
+    }
+    // Buttons under order cards work only in the order chat.
+    const q = update.callback_query;
+    if (q && adminChat && String(q.message?.chat?.id) === String(adminChat) && isOrderCallback(q.data) && storeReady()) {
+      await handleOrderCallback(token, q);
     }
   } catch (e) {
     // Answer 200 anyway so Telegram doesn't retry forever; the error goes to Vercel logs.
