@@ -4,14 +4,19 @@
 //     /list (/список)          last synced products and their ids
 //     /hide 812 (/скрыть)      hide all products of post 812 (or a single id like tg812-2)
 //     /show 812 (/показать)    show them again
-//     /ig                      Instagram autopost status;  /ig 812 — post 812 to Instagram now;
-//     /ig off | /ig on         pause / resume Instagram autopost (see lib/instagram.js)
+//     /ig                      Instagram status;  /ig 812 — prepare a post for post 812 and send it for confirmation
+//     /ig off | /ig on         auto mode off / on (lib/igposts.js; panel: zarda.shop/admin)
 //     /zakaz, /pribyl, /zakazy order arrival notifications for customers (see lib/arrivals.js)
 // • Private chats with customers: /start o1001_<code> links a customer to an order (lib/arrivals.js).
+// • Buttons «✅ Подтвердить / ❌ Отклонить / ⏰ Позже» under Instagram drafts (callback_query igp:*).
+// Instagram never gets a post without confirmation (or auto mode with confirmation switched off by the owner).
 // The request must carry the secret header set by /api/tg-setup.
 import { CHANNEL, SYNC_FROM_MESSAGE_ID, storeReady, savePost, loadDynamic, setHidden, webhookSecret, tg, redis } from '../lib/tgstore.js';
 import { isOrderCommand, handleOrderCommand, isOrderCallback, handleOrderCallback, handleCustomerMessage, ORDERS_HELP } from '../lib/arrivals.js';
-import { igReady, igConfigured, queueInstagram, queueByMessage, processInstagramQueue, chatNotifier, afterResponse, resultText, IG_DELAY_MS } from '../lib/instagram.js';
+import { afterResponse } from '../lib/instagram.js';
+import { handleCallback, createDraft, sendForApproval, notifyChat } from '../lib/igposts.js';
+import { getSettings, saveSettings, allPosts, log, STATUS, P, fmtLocal } from '../lib/igstore.js';
+import { igAuth } from '../lib/igapi.js';
 
 const fmt = (n) => new Intl.NumberFormat('ru-RU').format(n).replace(/ /g, ' ');
 
@@ -28,7 +33,7 @@ async function handleCommand(token, chatId, text) {
   const reply = (t) => tg(token, 'sendMessage', { chat_id: chatId, text: t, disable_web_page_preview: true });
   const help = 'Товары из канала появляются на сайте сами (пост с ценой и фото).\n\n'
     + '/list — последние товары и их номера\n/hide 812 — скрыть товары поста 812 (или номер вида tg812-2)\n/show 812 — снова показать\n\n'
-    + 'Instagram: новые посты с ценой и фото публикуются сами (без цен).\n/ig — статус\n/ig 812 — отправить пост 812 в Instagram сейчас\n/ig off — пауза, /ig on — включить\n\n'
+    + 'Instagram (публикация только после подтверждения):\n/ig — статус\n/ig 812 — подготовить пост по посту канала 812\n/ig off — выключить автопланирование, /ig on — включить\nПанель: https://zarda.shop/admin\n\n'
     + ORDERS_HELP;
   if (['/start', '/help', '/помощь'].includes(cmd)) return reply(help);
   if (cmd === '/ig' || cmd === '/инста') return handleInstagram(token, reply, rest);
@@ -51,30 +56,38 @@ async function handleCommand(token, chatId, text) {
 }
 
 async function handleInstagram(token, reply, args) {
-  if (!igConfigured()) return reply('Instagram ещё не подключён: в Vercel нужно добавить IG_ACCESS_TOKEN. Статус: https://zarda.shop/api/ig-setup');
-  if (!storeReady()) return reply('База товаров ещё не подключена.');
+  if (!storeReady()) return reply('База ещё не подключена.');
   const a = (args[0] || '').toLowerCase();
-  if (a === 'off' || a === 'стоп') { await redis([['SET', 'zarda:ig:off', '1']]); return reply('Автопубликация в Instagram на паузе. Включить: /ig on'); }
-  if (a === 'on' || a === 'старт') { await redis([['DEL', 'zarda:ig:off']]); return reply('Автопубликация в Instagram включена.'); }
+  if (a === 'off' || a === 'стоп' || a === 'on' || a === 'старт') {
+    const on = a === 'on' || a === 'старт';
+    await saveSettings({ ...(await getSettings()), auto: on });
+    await log('settings', `Автопланирование ${on ? 'включено' : 'выключено'} командой /ig`, { by: 'telegram' });
+    return reply(on ? 'Автопланирование Instagram включено. Каждый пост всё равно придёт сюда на подтверждение (если это не выключено в панели).' : 'Автопланирование Instagram выключено.');
+  }
   const num = a.replace(/^https?:\/\/t\.me\/[^/]+\//, '');
   if (/^\d+$/.test(num)) {
-    const again = /^(again|заново)$/i.test(args[1] || '');
-    const key = await queueByMessage(num, { force: again });
-    if (!key) return reply(`Пост ${num} не найден среди постов канала с текстом (синхронизируются посты начиная с ${SYNC_FROM_MESSAGE_ID}).`);
-    const [done] = await redis([['HGET', 'zarda:ig:done', key]]);
-    const prev = done ? JSON.parse(done) : null;
-    if (prev?.ok && !again) { await redis([['ZREM', 'zarda:ig:queue', key]]); return reply(`Пост ${num} уже есть в Instagram${prev.permalink ? `: ${prev.permalink}` : ''}. Опубликовать ещё раз: /ig ${num} заново`); }
-    if (prev && !again) await redis([['HDEL', 'zarda:ig:done', key]]);
-    await reply(`Отправляю пост ${num} в Instagram…`);
-    const results = await processInstagramQueue();
-    const r = results.find((x) => x.key === key);
-    return reply(r ? resultText(r) : 'Пост уже отправляется — результат придёт сюда.');
+    const products = (await loadDynamic()).filter((p) => p.id === `tg${num}` || p.id.startsWith(`tg${num}-`));
+    if (!products.length) return reply(`Товар из поста ${num} не найден (синхронизируются посты начиная с ${SYNC_FROM_MESSAGE_ID}, с ценой и фото).`);
+    const out = [];
+    for (const p of products) {
+      try { const post = await createDraft(p.id, { allowRepeat: /^(again|заново)$/i.test(args[1] || '') }, { by: 'telegram' }); await sendForApproval(post.id, { by: 'telegram' }); }
+      catch (e) { out.push(`${p.id}: ${e.message}`); }
+    }
+    return out.length ? reply(out.join('\n')) : null;
   }
-  const [off, queued, doneRaw] = await redis([['GET', 'zarda:ig:off'], ['ZCARD', 'zarda:ig:queue'], ['HGETALL', 'zarda:ig:done']]);
-  const done = [];
-  for (let i = 0; i + 1 < (doneRaw || []).length; i += 2) { try { done.push(JSON.parse(doneRaw[i + 1])); } catch { /* skip */ } }
-  const last = done.filter((d) => !d.skip).sort((x, y) => y.at - x.at).slice(0, 5).map(resultText);
-  return reply([`Instagram: ${off ? 'на паузе (/ig on — включить)' : 'автопубликация включена'}`, `В очереди: ${queued || 0}`, '', ...(last.length ? ['Последние:', ...last] : ['Пока ничего не отправлялось.'])].join('\n'));
+  const [settings, posts, auth] = await Promise.all([getSettings(), allPosts(), igAuth().catch(() => null)]);
+  const count = (s) => posts.filter((p) => p.status === s).length;
+  const last = posts.filter((p) => ['published', 'failed'].includes(p.status)).slice(0, 5)
+    .map((p) => `${p.status === 'published' ? '✅' : '⚠️'} ${p.productName}${p.permalink ? ` ${p.permalink}` : p.error ? ` — ${p.error}` : ''}`);
+  const next = posts.filter((p) => ['approved', 'pending'].includes(p.status) && p.scheduledAt).sort((x, y) => x.scheduledAt - y.scheduledAt).slice(0, 5)
+    .map((p) => `${fmtLocal(p.scheduledAt)} — ${p.productName} (${STATUS[p.status]})`);
+  return reply([
+    `Instagram: ${auth ? `@${auth.username} ✓` : 'не подключён — https://zarda.shop/admin'}`,
+    `Автопланирование: ${settings.auto ? `вкл (${settings.slots.join(', ')}, до ${settings.perDay}/день)` : 'выкл'}; подтверждение: ${settings.approval ? 'обязательно' : 'выкл'}`,
+    `Ждут подтверждения: ${count('pending')}, опубликовано: ${count('published')}, ошибок: ${count('failed')}`,
+    ...(next.length ? ['', 'Запланировано:', ...next] : []),
+    ...(last.length ? ['', 'Последние:', ...last] : []),
+  ].join('\n'));
 }
 
 export default async function handler(req, res) {
@@ -95,12 +108,16 @@ export default async function handler(req, res) {
       const fromChannel = String(post.chat?.username || '').toLowerCase() === CHANNEL.toLowerCase()
         || (process.env.TELEGRAM_CHANNEL_ID && String(post.chat?.id) === process.env.TELEGRAM_CHANNEL_ID);
       if (fromChannel && post.message_id >= SYNC_FROM_MESSAGE_ID && storeReady()) {
-        const saved = await savePost(post);
-        // New posts only (not edits): queue for Instagram, publish once the whole album has arrived.
-        if (update.channel_post && igReady() && await queueInstagram(saved.key)) {
-          later = async () => { await new Promise((r) => setTimeout(r, IG_DELAY_MS + 1500)); await processInstagramQueue({ notify: chatNotifier(token) }); };
-        }
+        await savePost(post);
+        // Instagram: the planner (api/ig?action=cron) notices the new product and offers a post for confirmation.
       }
+    }
+    if (update.callback_query?.data?.startsWith('igp:')) {
+      const cb = update.callback_query;
+      const r = await handleCallback(cb, token);
+      await tg(token, 'answerCallbackQuery', { callback_query_id: cb.id, text: r.text, show_alert: false });
+      // publish() itself reports success / failure to the chat; only unexpected exceptions are reported here.
+      if (r.after) later = async () => { try { await r.after(); } catch (e) { await notifyChat(`⚠️ Instagram: ${e.message}`); } };
     }
     const msg = update.message;
     const adminChat = process.env.TELEGRAM_CHAT_ID;
@@ -118,10 +135,9 @@ export default async function handler(req, res) {
     // Answer 200 anyway so Telegram doesn't retry forever; the error goes to Vercel logs.
     console.error('telegram webhook error:', e.message);
   }
-  // Instagram runs after the answer to Telegram (Vercel waitUntil); also picks up anything left in the queue.
-  if (igReady()) {
-    const job = later || (() => processInstagramQueue({ notify: chatNotifier(token) }));
-    const pending = afterResponse(job);
+  // Publishing after a «✅ Подтвердить» button runs after the answer to Telegram (Vercel waitUntil).
+  if (later) {
+    const pending = afterResponse(later);
     if (pending) await pending; // no waitUntil on this platform: finish before answering
   }
   return res.status(200).json({ ok: true });

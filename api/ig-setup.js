@@ -1,12 +1,13 @@
-// GET /api/ig-setup — status of the Telegram → Instagram autopost (lib/instagram.js). Never shows the token.
-//   ?preview=812  — shows the Instagram caption that post 812 would get (nothing is published).
+// GET /api/ig-setup — public status of the Instagram publishing system. Never shows tokens or captions of drafts.
+// Management: https://zarda.shop/admin
+//   ?preview=812  — caption that the OLD channel autopost would build for channel post 812 (kept for reference).
 import { redis, storeReady } from '../lib/tgstore.js';
-import { igConfigured, igToken, igAccount, buildCaption } from '../lib/instagram.js';
+import { buildCaption } from '../lib/instagram.js';
+import { status } from '../lib/igposts.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  const out = { ok: false, instagram: 'not connected — add IG_ACCESS_TOKEN in Vercel → Settings → Environment Variables, then redeploy' };
-  if (!storeReady()) return res.status(200).json({ ...out, database: 'not connected' });
+  if (!storeReady()) return res.status(200).json({ ok: false, database: 'not connected' });
 
   const preview = String(req.query?.preview || '');
   if (/^\d{1,9}$/.test(preview)) {
@@ -20,26 +21,15 @@ export default async function handler(req, res) {
     return res.status(200).end(buildCaption(post.caption));
   }
 
-  if (!igConfigured()) return res.status(200).json(out);
-  const [off, queued, tokenRaw, doneRaw] = await redis([['GET', 'zarda:ig:off'], ['ZCARD', 'zarda:ig:queue'], ['GET', 'zarda:ig:token'], ['HGETALL', 'zarda:ig:done']]);
-  let account;
-  try {
-    const me = await igAccount(await igToken());
-    account = `@${me.username} ✓`;
-  } catch (e) {
-    account = `error: ${e.message}`;
-  }
-  const done = [];
-  for (let i = 0; i + 1 < (doneRaw || []).length; i += 2) { try { done.push(JSON.parse(doneRaw[i + 1])); } catch { /* skip */ } }
-  let refreshed = null;
-  try { refreshed = tokenRaw ? new Date(JSON.parse(tokenRaw).at).toISOString().slice(0, 10) : null; } catch { /* skip */ }
+  const s = await status();
   return res.status(200).json({
-    ok: account.endsWith('✓') && !off,
-    instagram: account,
-    autopost: off ? 'paused (/ig on in the order chat)' : 'on',
-    queue: queued || 0,
-    token_refreshed: refreshed || 'not yet (refreshes itself weekly)',
-    last: done.filter((d) => !d.skip).sort((a, b) => b.at - a.at).slice(0, 5)
-      .map((d) => ({ post: d.mid, ok: !!d.ok, link: d.permalink || undefined, error: d.error || undefined, at: new Date(d.at).toISOString().slice(0, 16) })),
+    ok: s.instagram.connected,
+    instagram: s.instagram.connected ? `@${s.instagram.username} ✓` : `not connected${s.instagram.error ? ` (${s.instagram.error})` : ''} — connect at https://zarda.shop/admin`,
+    publishing: 'only after confirmation (panel or Telegram buttons)',
+    auto_mode: s.settings.auto ? `on: ${s.settings.slots.join(', ')}, max ${s.settings.perDay}/day, confirmation ${s.settings.approval ? 'required' : 'off'}` : 'off',
+    scheduler_last_run: s.cron?.at ? new Date(s.cron.at).toISOString().slice(0, 16) : 'never (set up cron-job.org → /api/ig?action=cron)',
+    telegram: s.telegram ? 'ok' : 'not configured',
+    ai: s.ai ? 'Claude connected' : 'templates only (no ANTHROPIC_API_KEY)',
+    panel: 'https://zarda.shop/admin',
   });
 }
