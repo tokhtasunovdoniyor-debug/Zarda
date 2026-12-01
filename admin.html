@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ZARDA · Instagram</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root { --bg:#f4f1ec; --card:#fff; --fg:#151515; --muted:#6f6a63; --line:#e4ded4; --accent:#151515; --ok:#1f7a4d; --warn:#b4560f; --err:#b3261e; --chip:#efe9df; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; background:var(--bg); color:var(--fg); }
+  header { position:sticky; top:0; z-index:5; background:var(--fg); color:#fff; display:flex; gap:16px; align-items:center; padding:10px 18px; flex-wrap:wrap; }
+  header b { letter-spacing:.18em; font-size:14px; }
+  nav { display:flex; gap:4px; flex-wrap:wrap; }
+  nav button { background:transparent; color:#cfc8bd; border:0; padding:8px 12px; border-radius:8px; font:inherit; cursor:pointer; }
+  nav button.on { background:#2b2b2b; color:#fff; }
+  #conn { margin-left:auto; font-size:13px; color:#cfc8bd; }
+  main { max-width:1200px; margin:0 auto; padding:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px; }
+  h2 { font-size:18px; margin:0 0 12px; }
+  h3 { font-size:15px; margin:14px 0 8px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; }
+  .prod { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .prod img { width:100%; aspect-ratio:3/4; object-fit:cover; background:#ddd; display:block; }
+  .prod .b { padding:8px 10px 10px; display:flex; flex-direction:column; gap:4px; flex:1; }
+  .prod .n { font-weight:600; font-size:13px; }
+  .badge { display:inline-block; font-size:11px; padding:2px 8px; border-radius:99px; background:var(--chip); color:var(--fg); white-space:nowrap; }
+  .b-published { background:#dff1e6; color:var(--ok); } .b-failed { background:#fbe1df; color:var(--err); }
+  .b-pending, .b-approved { background:#fff0d9; color:var(--warn); } .b-rejected { background:#eee; color:#777; }
+  .b-out { background:#eee; color:#888; }
+  button.btn, a.btn { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--fg); background:var(--fg); color:#fff; padding:8px 14px; border-radius:9px; font:inherit; font-size:14px; cursor:pointer; text-decoration:none; }
+  .btn.ghost { background:#fff; color:var(--fg); } .btn.small { padding:5px 10px; font-size:13px; } .btn.danger { background:#fff; color:var(--err); border-color:var(--err); }
+  .btn:disabled { opacity:.45; cursor:not-allowed; }
+  input, select, textarea { font:inherit; border:1px solid var(--line); border-radius:9px; padding:8px 10px; background:#fff; color:var(--fg); }
+  textarea { width:100%; min-height:300px; resize:vertical; font-size:14px; }
+  .editor { display:grid; grid-template-columns: minmax(280px,420px) 1fr; gap:18px; }
+  @media (max-width: 860px) { .editor { grid-template-columns:1fr; } }
+  /* Instagram-like preview */
+  .ig { border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff; }
+  .ig-top { display:flex; align-items:center; gap:8px; padding:10px 12px; font-weight:600; font-size:14px; }
+  .ig-av { width:30px; height:30px; border-radius:50%; background:var(--fg); color:#fff; display:grid; place-items:center; font-size:11px; letter-spacing:.1em; }
+  .ig-frame { position:relative; aspect-ratio:4/5; background:#f4f1ec; overflow:hidden; }
+  .ig-frame img { position:absolute; inset:0; width:100%; height:100%; }
+  .ig-frame.cover img { object-fit:cover; object-position:center 40%; } .ig-frame.contain img { object-fit:contain; }
+  .ig-nav { position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,.85); border:0; border-radius:50%; width:28px; height:28px; cursor:pointer; }
+  .ig-dots { text-align:center; padding:6px; font-size:10px; color:#999; letter-spacing:2px; }
+  .ig-cap { padding:4px 12px 12px; white-space:pre-wrap; font-size:13px; max-height:260px; overflow:auto; }
+  .thumbs { display:flex; gap:6px; flex-wrap:wrap; }
+  .thumbs label { position:relative; cursor:pointer; }
+  .thumbs img { width:64px; height:85px; object-fit:cover; border-radius:6px; border:2px solid transparent; opacity:.45; }
+  .thumbs input { position:absolute; opacity:0; } .thumbs input:checked + img { border-color:var(--fg); opacity:1; }
+  .thumbs span { position:absolute; top:3px; left:3px; background:var(--fg); color:#fff; font-size:10px; border-radius:4px; padding:0 4px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; }
+  .variants button { text-align:left; width:100%; background:#faf8f4; border:1px solid var(--line); border-radius:9px; padding:8px; margin-bottom:6px; cursor:pointer; white-space:pre-wrap; font:inherit; font-size:12px; max-height:110px; overflow:hidden; }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--fg); color:#fff; padding:10px 16px; border-radius:10px; z-index:50; max-width:90vw; }
+  .toast.err { background:var(--err); }
+  dialog { border:0; border-radius:14px; padding:0; max-width:520px; width:92vw; }
+  dialog .in { padding:18px; } dialog::backdrop { background:rgba(0,0,0,.45); }
+  .switch { display:flex; gap:8px; align-items:center; }
+  .kpi { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .kpi div { background:#faf8f4; border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .kpi b { display:block; font-size:22px; }
+  .hidden { display:none !important; }
+  .login { max-width:360px; margin:12vh auto; }
+  .warn { background:#fff6e6; border:1px solid #f1d7a6; border-radius:10px; padding:10px 12px; font-size:13px; margin-bottom:12px; }
+  .bar { height:8px; background:var(--fg); border-radius:4px; }
+</style>
+</head>
+<body>
+<div id="loginView" class="login card hidden">
+  <h2>ZARDA · Instagram</h2>
+  <p class="muted">Панель публикаций. Войдите паролем администратора.</p>
+  <form id="loginForm" class="row">
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Пароль" required style="flex:1">
+    <button class="btn" type="submit">Войти</button>
+  </form>
+  <p id="loginErr" class="muted" style="color:var(--err)"></p>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <b>ZARDA</b>
+    <nav id="tabs">
+      <button data-tab="products" class="on">Товары</button>
+      <button data-tab="prepare">Подготовка</button>
+      <button data-tab="auto">Автопубликация</button>
+      <button data-tab="history">История</button>
+      <button data-tab="analytics">Аналитика</button>
+      <button data-tab="log">Журнал</button>
+    </nav>
+    <span id="conn">…</span>
+  </header>
+  <main>
+    <div id="alerts"></div>
+
+    <!-- Товары -->
+    <section data-view="products">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">Товары с сайта <span id="pCount" class="muted"></span></h2>
+          <div class="row">
+            <input id="pSearch" placeholder="Поиск по названию / артикулу">
+            <select id="pCat"><option value="">Все категории</option></select>
+            <select id="pState">
+              <option value="">Все</option><option value="new">Не публиковались</option><option value="published">Опубликованы</option><option value="work">В работе</option><option value="out">Нет в наличии</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div id="pGrid" class="grid"></div>
+    </section>
+
+    <!-- Подготовка -->
+    <section data-view="prepare" class="hidden">
+      <div id="drafts" class="card"></div>
+      <div id="editor" class="card hidden"></div>
+    </section>
+
+    <!-- Автопубликация -->
+    <section data-view="auto" class="hidden">
+      <div class="card" id="connCard"></div>
+      <div class="card">
+        <h2>Расписание</h2>
+        <form id="settingsForm">
+          <div class="switch"><input type="checkbox" id="sAuto"><label for="sAuto"><b>Автоматический режим</b> — система сама выбирает товары и ставит их в слоты</label></div>
+          <div class="switch" style="margin-top:8px"><input type="checkbox" id="sApproval"><label for="sApproval">Каждый пост требует подтверждения (Telegram или панель)</label></div>
+          <h3>Время публикаций (Ташкент)</h3>
+          <div id="slots" class="row"></div>
+          <div class="row" style="margin-top:8px"><input type="time" id="newSlot"><button type="button" class="btn ghost small" id="addSlot">+ Добавить время</button></div>
+          <h3>Параметры</h3>
+          <div class="row">
+            <label>Постов в день <input type="number" id="sPerDay" min="1" max="25" style="width:70px"></label>
+            <label>Фото в карусели <input type="number" id="sMax" min="1" max="10" style="width:70px"></label>
+            <label>Язык по умолчанию <select id="sLang"><option value="ru">Русский</option><option value="uz">Oʻzbekcha</option></select></label>
+            <label>Кадрирование <select id="sFit"><option value="cover">Заполнить 4:5</option><option value="contain">Целиком, с полями</option></select></label>
+            <label class="switch"><input type="checkbox" id="sAi"> AI-варианты текста</label>
+          </div>
+          <div class="row" style="margin-top:14px"><button class="btn" type="submit">Сохранить</button><span class="muted" id="cronInfo"></span></div>
+        </form>
+      </div>
+      <div class="card"><h2>Запланировано</h2><div id="planned"></div></div>
+    </section>
+
+    <!-- История -->
+    <section data-view="history" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">История публикаций</h2>
+          <select id="hState"><option value="">Все статусы</option></select></div>
+        <div style="overflow:auto"><table id="hTable"></table></div>
+      </div>
+    </section>
+
+    <!-- Аналитика -->
+    <section data-view="analytics" class="hidden">
+      <div class="card"><h2>Показатели</h2><div id="kpi" class="kpi"></div><p class="muted" id="aNote"></p></div>
+      <div class="card"><h2>По категориям</h2><div style="overflow:auto"><table id="aCat"></table></div></div>
+      <div class="card"><h2>По времени публикации</h2><div id="aHours"></div></div>
+      <div class="card"><h2>Публикации</h2><div style="overflow:auto"><table id="aRows"></table></div></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Рекомендации AI</h2><button class="btn ghost small" id="aiBtn">Обновить анализ</button></div><div id="aiOut" style="margin-top:10px"></div></div>
+    </section>
+
+    <!-- Журнал -->
+    <section data-view="log" class="hidden">
+      <div class="card"><h2>Журнал действий</h2><div style="overflow:auto"><table id="logTable"></table></div></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="confirm"><div class="in">
+  <h2 id="cTitle">Подтвердите публикацию</h2>
+  <div id="cBody" class="muted"></div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end">
+    <button class="btn ghost" id="cNo" type="button">Отмена</button>
+    <button class="btn" id="cYes" type="button">Опубликовать</button>
+  </div>
+</div></dialog>
+
+<script type="module" src="/assets/js/admin.js"></script>
+</body>
+</html>

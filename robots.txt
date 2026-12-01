@@ -2,5 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /checkout
 Disallow: /api/
+Disallow: /admin
+Disallow: /go/
 
 Sitemap: https://zarda.shop/sitemap.xml
