@@ -70,7 +70,7 @@ export default async function handler(req, res) {
     return redirect(res, authorizeUrl(state));
   }
   if (q.action === 'oauth') {
-    if (!admin) return redirect(res, '/admin#err=' + encodeURIComponent('Сначала войдите в панель, затем подключите Instagram'));
+    // No admin check here: the return from facebook.com is cross-site, so the SameSite=Strict cookie is not sent. The single-use state below is the guard.
     if (q.error) return redirect(res, '/admin#err=' + encodeURIComponent(`Instagram: ${q.error_description || q.error}`));
     const [ok] = await redis([['GETDEL', `${P}oauth:${String(q.state || '')}`]]);
     if (!ok) return redirect(res, '/admin#err=' + encodeURIComponent('Ссылка подключения устарела — попробуйте ещё раз'));
