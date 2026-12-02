@@ -2,7 +2,7 @@
 // Vercel Hobby allows a limited number of functions.
 //
 //   GET  /go/<productId>               → /api/ig?go=…        click counter → product page (public)
-//   GET  /ig/oauth                     → /api/ig?action=oauth Meta OAuth callback (admin session required)
+//   GET  /ig/oauth                     → /api/ig?action=oauth Meta OAuth callback (guarded by the single-use state)
 //   GET  /api/ig?action=connect        start Meta OAuth (admin)
 //   GET|POST /api/ig?action=cron       planner tick (Authorization: Bearer IG_CRON_SECRET) — cron-job.org every 5 min
 //   GET  /api/ig?action=state|products|posts|log|analytics   (admin)
@@ -70,10 +70,17 @@ export default async function handler(req, res) {
     return redirect(res, authorizeUrl(state));
   }
   if (q.action === 'oauth') {
-    // No admin check here: the return from facebook.com is cross-site, so the SameSite=Strict cookie is not sent. The single-use state below is the guard.
-    if (q.error) return redirect(res, '/admin#err=' + encodeURIComponent(`Instagram: ${q.error_description || q.error}`));
+    // The return from facebook.com is a cross-site navigation, so the SameSite=Strict admin cookie is not
+    // sent here. The single-use state (created only by a logged-in admin in 'connect') is the guard instead.
     const [ok] = await redis([['GETDEL', `${P}oauth:${String(q.state || '')}`]]);
-    if (!ok) return redirect(res, '/admin#err=' + encodeURIComponent('Ссылка подключения устарела — попробуйте ещё раз'));
+    if (!ok) {
+      await log('error', 'Подключение Instagram: ссылка устарела или неверная', { by: 'panel' });
+      return redirect(res, '/admin#err=' + encodeURIComponent('Ссылка подключения устарела — попробуйте ещё раз'));
+    }
+    if (q.error) {
+      await log('error', `Подключение Instagram: ${q.error_description || q.error}`, { by: 'panel' });
+      return redirect(res, '/admin#err=' + encodeURIComponent(`Instagram: ${q.error_description || q.error}`));
+    }
     try {
       const me = await finishOAuth(String(q.code || '').replace(/#_$/, ''));
       await log('oauth', `Instagram подключён: @${me.username}`, { by: 'panel' });
