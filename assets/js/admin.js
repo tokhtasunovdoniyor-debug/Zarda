@@ -292,7 +292,7 @@ function renderAuto() {
     ${ig.connected ? `<p>Подключён: <b>@${esc(ig.username)}</b> (${ig.source === 'oauth' ? 'Meta OAuth' : 'токен из Vercel'})${ig.quota?.total ? ` · лимит API: ${ig.quota.used}/${ig.quota.total} публикаций за 24 ч` : ''}${ig.expiresAt ? ` · токен до ${fmt(ig.expiresAt)} (обновляется сам)` : ''}</p>
       <div class="row"><a class="btn ghost small" href="/api/ig?action=connect">Переподключить</a><button class="btn danger small" id="disc">Отключить</button></div>`
     : `<p class="muted">${ig.error ? esc(ig.error) + '<br>' : ''}Нужен профессиональный аккаунт (Business или Creator). Вход через официальную авторизацию Meta — пароль от Instagram сюда не вводится.</p>
-      ${st.oauthReady ? '<a class="btn" href="/api/ig?action=connect">Подключить Instagram</a>' : '<div class="warn">Для кнопки подключения добавьте в Vercel IG_APP_ID и IG_APP_SECRET (приложение Meta, продукт «Instagram API with Instagram Login», Redirect URI: https://zarda.shop/ig/oauth).</div>'}`}`;
+      ${st.oauthReady ? '<a class="btn" href="/api/ig?action=connect">Подключить Instagram</a>' : '<div class="warn">Для кнопки подключения добавьте в Vercel IG_APP_ID, IG_APP_SECRET и IG_CONFIG_ID (приложение Meta → сценарий «Instagram API» → API setup with Unified login; Redirect URI: https://zarda.shop/ig/oauth).</div>'}`}`;
   const s = st.settings;
   $('#sAuto').checked = s.auto; $('#sApproval').checked = s.approval; $('#sPerDay').value = s.perDay; $('#sMax').value = s.maxPhotos;
   $('#sLang').value = s.lang; $('#sFit').value = s.fit; $('#sAi').checked = s.ai;
