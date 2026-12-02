@@ -4,6 +4,7 @@
 import { redis, storeReady } from '../lib/tgstore.js';
 import { buildCaption } from '../lib/instagram.js';
 import { status } from '../lib/igposts.js';
+import { oauthConfigured, unifiedLogin } from '../lib/igapi.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -25,6 +26,7 @@ export default async function handler(req, res) {
   return res.status(200).json({
     ok: s.instagram.connected,
     instagram: s.instagram.connected ? `@${s.instagram.username} ✓` : `not connected${s.instagram.error ? ` (${s.instagram.error})` : ''} — connect at https://zarda.shop/admin`,
+    connect_button: !oauthConfigured() ? 'needs IG_APP_ID + IG_APP_SECRET in Vercel' : unifiedLogin() ? 'ready (Meta unified login, IG_CONFIG_ID set)' : 'ready (Instagram Login)',
     publishing: 'only after confirmation (panel or Telegram buttons)',
     auto_mode: s.settings.auto ? `on: ${s.settings.slots.join(', ')}, max ${s.settings.perDay}/day, confirmation ${s.settings.approval ? 'required' : 'off'}` : 'off',
     scheduler_last_run: s.cron?.at ? new Date(s.cron.at).toISOString().slice(0, 16) : 'never (set up cron-job.org → /api/ig?action=cron)',
