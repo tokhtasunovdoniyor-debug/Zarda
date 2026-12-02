@@ -32,7 +32,7 @@ function header() {
         ${langSwitch('lang-hdr only-m')}
         <nav class="nav only-d" aria-label="${t('navMain')}">${NAV.map((n) => `<a href="${n.href}">${esc(n.label)}</a>`).join('')}</nav>
       </div>
-      <a class="logo" href="/" aria-label="${t('homeAria')}">ZARDA</a>
+      <a class="logo" href="/" aria-label="${t('homeAria')}"><img src="/assets/img/logo.png" alt="ZARDA" width="506" height="103"></a>
       <div class="hdr-r">
         ${langSwitch('lang-hdr only-d')}
         <a class="icon-btn" href="/catalog#q" aria-label="${t('search')}">${icon.search}</a>
@@ -44,7 +44,7 @@ function header() {
     </div>
   </header>
   <div class="mnav" id="mnav" data-overlay role="dialog" aria-modal="true" aria-label="${t('menu')}" hidden>
-    <div class="mnav-top"><button class="icon-btn" data-close aria-label="${t('menuClose')}">${icon.close}</button><span class="logo">ZARDA</span><span style="width:44px"></span></div>
+    <div class="mnav-top"><button class="icon-btn" data-close aria-label="${t('menuClose')}">${icon.close}</button><span class="logo"><img src="/assets/img/logo.png" alt="ZARDA" width="506" height="103"></span><span style="width:44px"></span></div>
     <div class="mnav-body">
       <a class="mnav-search" href="/catalog#q">${icon.search}<span>${t('searchCatalog')}</span></a>
       <nav aria-label="${t('navMobile')}">
@@ -77,7 +77,7 @@ function footer() {
       <a class="btn btn-light" href="https://t.me/${esc(STORE.telegram)}" target="_blank" rel="noopener">${t('contactTg')}</a>
     </div>
     <div class="wrap ftr-grid">
-      <div class="ftr-brand"><a class="logo logo-light" href="/">ZARDA</a><p>${t('ftrAbout')}</p>${langSwitch('lang-ftr')}</div>
+      <div class="ftr-brand"><a class="logo logo-light" href="/"><img src="/assets/img/logo-light.png" alt="ZARDA" width="506" height="103"></a><p>${t('ftrAbout')}</p>${langSwitch('lang-ftr')}</div>
       <div><h3>${t('shop')}</h3><a href="/catalog?sort=new">${t('new')}</a><a href="/catalog">${t('catalog')}</a><a href="/catalog?sort=popular">${t('bestsellers')}</a></div>
       <div><h3>${t('customers')}</h3><a href="/delivery">${t('delivery')}</a><a href="/payment">${t('payment')}</a><a href="/returns">${t('returns')}</a></div>
       <div><h3>${t('company')}</h3><a href="/about">${t('about')}</a><a href="/contacts">${t('contacts')}</a><a href="/privacy">${t('privacy')}</a></div>
