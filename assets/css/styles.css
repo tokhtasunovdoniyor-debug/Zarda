@@ -93,6 +93,11 @@ p { margin: 0 0 1em; }
 .logo { font-family: var(--serif); font-size: 27px; font-weight: 500; letter-spacing: .34em; padding-left: .34em; line-height: 1; }
 @media (min-width: 768px) { .logo { font-size: 34px; } }
 .logo-light { color: #fff; }
+.logo img { display: block; height: 22px; width: auto; }
+@media (min-width: 768px) { .logo img { height: 28px; } }
+.logo:has(img) { letter-spacing: 0; padding-left: 0; }
+.mnav-top .logo img { height: 20px; margin: 0 auto; }
+.ftr-brand .logo img { height: 30px; }
 .icon-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .icon-btn svg, .cart-btn svg, .filter-btn svg, .mnav-search svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.25; }
 .cart-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 10px; font-size: 11.5px; letter-spacing: .15em; text-transform: uppercase; }
