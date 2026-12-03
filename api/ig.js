@@ -12,7 +12,7 @@
 import { storeReady, redis } from '../lib/tgstore.js';
 import { isAdmin, login, logoutCookie, isCron, adminConfigured } from '../lib/igauth.js';
 import { P, getSettings, saveSettings, cleanSettings, allPosts, getPost, readLog, log, publishedMap, STATUS } from '../lib/igstore.js';
-import { authorizeUrl, finishOAuth, disconnect, oauthConfigured, explain } from '../lib/igapi.js';
+import { authorizeUrl, finishOAuth, disconnect, oauthConfigured, explain, igAuth, publishMedia } from '../lib/igapi.js';
 import { loadCatalog } from '../lib/igcatalog.js';
 import { igImageUrl, aiReport } from '../lib/igcontent.js';
 import * as W from '../lib/igposts.js';
@@ -151,6 +151,20 @@ export default async function handler(req, res) {
         if (!post || !['failed', 'approved'].includes(post.status)) return send(res, 400, { ok: false, error: 'повторить можно только пост с ошибкой' });
         const r = await W.approve(id, { when: 'now', by: 'panel (повтор)' });
         return send(res, 200, { ok: !r.error, ...r });
+      }
+      case 'story': {
+        // One photo as an Instagram Story (e.g. a customer review card from t.me/zarda_otziv). Each key is published once.
+        const src = String(b.url || '');
+        if (!/^https:\/\/(cdn\d*\.telesco\.pe|zarda\.shop)\//.test(src)) return send(res, 400, { ok: false, error: 'фото только из Telegram (telesco.pe) или zarda.shop' });
+        const key = String(b.key || src).slice(0, 120);
+        const [seen] = await redis([['SISMEMBER', `${P}stories`, key]]);
+        if (seen && !b.allowRepeat) return send(res, 400, { ok: false, error: `сторис ${key} уже опубликована` });
+        const auth = await igAuth().catch((e) => { throw new Error(explain(e)); });
+        const img = `https://wsrv.nl/?url=${encodeURIComponent(src)}&w=1080&output=jpg&q=90`;
+        const r = await publishMedia(auth, { images: [img], story: true }).catch((e) => { throw new Error(explain(e)); });
+        await redis([['SADD', `${P}stories`, key]]);
+        await log('publish', `Сторис опубликована: ${key}`, { by: 'panel' });
+        return send(res, 200, { ok: true, id: r.id, key });
       }
       case 'reject': return send(res, 200, { ok: true, post: await W.reject(id, { by: 'panel' }) });
       case 'postpone': return send(res, 200, { ok: true, post: await W.postpone(id, { by: 'panel' }) });
