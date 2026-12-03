@@ -1,11 +1,14 @@
 // POST /api/order — validates an order, recalculates the total from data/products.js,
 // assigns an order ID and sends it to Telegram.
+// GET /api/order?id=…&t=… — order status for the customer (lib/siteorders.js; the owner changes it in Telegram or /admin).
 //
 // Required environment variables (Vercel → Project → Settings → Environment Variables):
 //   TELEGRAM_BOT_TOKEN  — from @BotFather. Never put it in browser code or Git.
 //   TELEGRAM_CHAT_ID    — chat that receives orders.
 import { STORE, loadDynamicProducts } from '../data/products.js';
 import { validateCustomer, validateItems, cleanText, formatPhone } from '../lib/validate.js';
+import { saveOrder, deleteOrder, attachMessage, sendOrderMessage, statusUrl, newToken, getOrder, checkToken, publicView, lookup, validId } from '../lib/siteorders.js';
+import { storeReady } from '../lib/tgstore.js';
 
 const MAX_BODY = 20_000;
 const RATE = { windowMs: 10 * 60_000, max: 5 };
@@ -65,33 +68,27 @@ function buildMessage(orderId, customer, lines, total, now, lang = 'ru') {
   return text.length > 4000 ? text.slice(0, 3990) + '\n…' : text;
 }
 
-async function sendTelegram(token, chatId, text) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
-      signal: ctrl.signal,
-    });
-    const data = await r.json().catch(() => ({}));
-    if (!data.ok) console.error('Telegram sendMessage failed:', r.status, data.description || 'no description');
-    return !!data.ok;
-  } catch (e) {
-    console.error('Telegram request error:', e.name === 'AbortError' ? 'timeout' : e.message);
-    return false;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
+  // GET /api/order?id=ZR-…&t=<token>  (or &p=<last 4 digits of the phone>) — order status for the customer.
+  if (req.method === 'GET') {
+    if (!storeReady()) return res.status(503).json({ ok: false, error: 'unavailable' });
+    const id = String(req.query?.id || '').trim().toUpperCase();
+    if (!validId(id)) return res.status(404).json({ ok: false, error: 'notfound' });
+    if (req.query?.t) {
+      const o = await getOrder(id);
+      if (!checkToken(o, String(req.query.t))) return res.status(404).json({ ok: false, error: 'notfound' });
+      return res.status(200).json({ ok: true, order: publicView(o) });
+    }
+    const r = await lookup(id, String(req.query?.p || ''), clientIp(req));
+    if (r.error) return res.status(r.error === 'rate' ? 429 : 404).json({ ok: false, error: r.error });
+    return res.status(200).json({ ok: true, order: publicView(r.order), token: r.order.token });
+  }
+
   if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
+    res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
@@ -123,7 +120,7 @@ export default async function handler(req, res) {
   // Idempotency: the same checkout attempt returns the same order ID without resending.
   const key = cleanText(body.idempotencyKey, 64);
   for (const [k, v] of seen) if (now - v.at > DEDUPE_MS) seen.delete(k);
-  if (key && seen.has(key)) return res.status(200).json({ ok: true, orderId: seen.get(key).orderId, duplicate: true });
+  if (key && seen.has(key)) return res.status(200).json({ ok: true, orderId: seen.get(key).orderId, statusToken: seen.get(key).statusToken || null, duplicate: true });
 
   // Backward compatibility: the previous storefront sent only `address` (city inside it).
   const rawCustomer = { ...(body.customer || {}) };
@@ -149,9 +146,22 @@ export default async function handler(req, res) {
   }
 
   const orderId = newOrderId(now);
-  const sent = await sendTelegram(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, buildMessage(orderId, c.value, items.lines, items.total, now, body.lang === 'uz' ? 'uz' : 'ru'));
-  if (!sent) return res.status(502).json({ ok: false, error: 'Не удалось отправить заказ. Попробуйте ещё раз или напишите нам в Telegram.' });
+  const lang = body.lang === 'uz' ? 'uz' : 'ru';
+  // Save the order for the status page first; an order is never lost if the database is down.
+  let saved = null;
+  if (storeReady()) {
+    try { saved = await saveOrder({ id: orderId, token: newToken(), customer: c.value, lines: items.lines, total: items.total, lang, now }); }
+    catch (e) { console.error('order save failed:', e.message); }
+  }
+  let text = buildMessage(orderId, c.value, items.lines, items.total, now, lang);
+  if (saved) text += `\n\n🔗 Статус заказа (ссылка для клиента):\n${statusUrl(saved)}\nСтатус меняется кнопками ниже или на zarda.shop/admin#orders`;
+  const messageId = await sendOrderMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, text, saved);
+  if (!messageId) {
+    if (saved) await deleteOrder(orderId).catch(() => {});
+    return res.status(502).json({ ok: false, error: 'Не удалось отправить заказ. Попробуйте ещё раз или напишите нам в Telegram.' });
+  }
+  if (saved) await attachMessage(orderId, messageId).catch(() => {});
 
-  if (key) seen.set(key, { orderId, at: now });
-  return res.status(200).json({ ok: true, orderId, total: items.total, currency: 'UZS' });
+  if (key) seen.set(key, { orderId, statusToken: saved?.token || null, at: now });
+  return res.status(200).json({ ok: true, orderId, total: items.total, currency: 'UZS', statusToken: saved?.token || null });
 }

@@ -5,8 +5,9 @@
 //   GET  /ig/oauth                     → /api/ig?action=oauth Meta OAuth callback (guarded by the single-use state)
 //   GET  /api/ig?action=connect        start Meta OAuth (admin)
 //   GET|POST /api/ig?action=cron       planner tick (Authorization: Bearer IG_CRON_SECRET) — cron-job.org every 5 min
-//   GET  /api/ig?action=state|products|posts|log|analytics   (admin)
-//   POST /api/ig  {action: login|logout|draft|update|variants|approve|reject|send|postpone|settings|disconnect|ai_report|retry}
+//   GET  /api/ig?action=state|products|posts|log|analytics|orders   (admin)
+//   POST /api/ig  {action: login|logout|draft|update|variants|approve|reject|send|postpone|settings|disconnect|ai_report|retry|order_status}
+//   orders / order_status = status of site orders shown to customers at zarda.shop/order (lib/siteorders.js)
 //        POST needs the admin cookie + header «X-Zarda-Admin: 1» (CSRF guard; cookie is SameSite=Strict too).
 import { storeReady, redis } from '../lib/tgstore.js';
 import { isAdmin, login, logoutCookie, isCron, adminConfigured } from '../lib/igauth.js';
@@ -15,6 +16,7 @@ import { authorizeUrl, finishOAuth, disconnect, oauthConfigured, explain } from 
 import { loadCatalog } from '../lib/igcatalog.js';
 import { igImageUrl, aiReport } from '../lib/igcontent.js';
 import * as W from '../lib/igposts.js';
+import { listOrders, setStatus, SO_STATUSES, statusUrl } from '../lib/siteorders.js';
 
 const send = (res, code, body) => { res.setHeader('Cache-Control', 'no-store'); return res.status(code).json(body); };
 const redirect = (res, to) => { res.setHeader('Cache-Control', 'no-store'); res.statusCode = 302; res.setHeader('Location', to); return res.end(); };
@@ -108,6 +110,10 @@ export default async function handler(req, res) {
         return send(res, 200, { ok: true, posts: posts.map((p) => ({ ...p, igImages: p.images.map((u) => igImageUrl(u, p.fit)) })) });
       }
       if (q.action === 'log') return send(res, 200, { ok: true, log: await readLog(300) });
+      if (q.action === 'orders') {
+        const orders = await listOrders(200);
+        return send(res, 200, { ok: true, statuses: SO_STATUSES.map(({ id, emoji, ru }) => ({ id, emoji, ru })), orders: orders.map(({ token, tgMsg, ...o }) => ({ ...o, link: statusUrl({ id: o.id, token }) })) });
+      }
       if (q.action === 'analytics') {
         const [stats, rep] = await Promise.all([W.analytics(), redis([['GET', `${P}ai:report`]])]);
         let ai = null; try { ai = JSON.parse(rep[0]); } catch { /* none */ }
@@ -134,6 +140,11 @@ export default async function handler(req, res) {
         // when: 'now' | timestamp (ms). The panel shows the finished post and asks for confirmation first.
         const r = await W.approve(id, { when: b.when, by: 'panel' });
         return send(res, 200, { ok: !r.error, ...r });
+      }
+      case 'order_status': {
+        const o = await setStatus(String(b.id || ''), b.status ? String(b.status) : null, { note: typeof b.note === 'string' ? b.note : undefined, by: 'panel' });
+        await log('order', `Заказ ${o.id}: ${o.status}${typeof b.note === 'string' ? ' (комментарий)' : ''}`, { by: 'panel' });
+        return send(res, 200, { ok: true, order: { id: o.id, status: o.status, note: o.note, history: o.history, updatedAt: o.updatedAt } });
       }
       case 'retry': {
         const post = await getPost(id);

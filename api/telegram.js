@@ -9,9 +9,11 @@
 //     /zakaz, /pribyl, /zakazy order arrival notifications for customers (see lib/arrivals.js)
 // • Private chats with customers: /start o1001_<code> links a customer to an order (lib/arrivals.js).
 // • Buttons «✅ Подтвердить / ❌ Отклонить / ⏰ Позже» under Instagram drafts (callback_query igp:*).
+// • Status buttons under site orders (callback_query so:<id>:<status>, lib/siteorders.js).
 // Instagram never gets a post without confirmation (or auto mode with confirmation switched off by the owner).
 // The request must carry the secret header set by /api/tg-setup.
 import { CHANNEL, SYNC_FROM_MESSAGE_ID, storeReady, savePost, loadDynamic, setHidden, webhookSecret, tg, redis } from '../lib/tgstore.js';
+import { isStatusCallback, handleStatusCallback } from '../lib/siteorders.js';
 import { isOrderCommand, handleOrderCommand, isOrderCallback, handleOrderCallback, handleCustomerMessage, ORDERS_HELP } from '../lib/arrivals.js';
 import { afterResponse } from '../lib/instagram.js';
 import { handleCallback, createDraft, sendForApproval, notifyChat } from '../lib/igposts.js';
@@ -118,6 +120,12 @@ export default async function handler(req, res) {
       await tg(token, 'answerCallbackQuery', { callback_query_id: cb.id, text: r.text, show_alert: false });
       // publish() itself reports success / failure to the chat; only unexpected exceptions are reported here.
       if (r.after) later = async () => { try { await r.after(); } catch (e) { await notifyChat(`⚠️ Instagram: ${e.message}`); } };
+    }
+    // Status buttons under site orders («so:<id>:<status>», lib/siteorders.js) — only in the order chat.
+    if (isStatusCallback(update.callback_query?.data)) {
+      const q = update.callback_query;
+      if (storeReady() && String(q.message?.chat?.id) === String(process.env.TELEGRAM_CHAT_ID)) await handleStatusCallback(token, q);
+      else await tg(token, 'answerCallbackQuery', { callback_query_id: q.id });
     }
     const msg = update.message;
     const adminChat = process.env.TELEGRAM_CHAT_ID;
