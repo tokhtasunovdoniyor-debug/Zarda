@@ -134,6 +134,17 @@ $('orderForm').addEventListener('submit', async (e) => {
     ss.del(KEY_KEY); ss.del(DRAFT_KEY);
     $('orderId').textContent = t('orderNo', { id: data.orderId });
     $('successTotal').textContent = t('successTotal', { sum: money(data.total ?? total) });
+    if (data.statusToken) {
+      // Link to the order status page; remembered in this browser (zarda.shop/order lists it under «Мои заказы»).
+      const href = `/order?id=${encodeURIComponent(data.orderId)}&t=${encodeURIComponent(data.statusToken)}`;
+      try {
+        const mine = JSON.parse(localStorage.getItem('zarda_orders') || '[]').filter((o) => o && o.id !== data.orderId);
+        localStorage.setItem('zarda_orders', JSON.stringify([{ id: data.orderId, t: data.statusToken, at: Date.now() }, ...mine].slice(0, 10)));
+      } catch { /* storage blocked: the link on screen still works */ }
+      $('trackLink').href = href; $('trackLink').hidden = false;
+      $('shopMore').classList.add('btn-ghost');
+      $('trackHint').textContent = t('trackHint'); $('trackHint').hidden = false;
+    }
     document.title = `${t('doneTitle')} — ZARDA`;
     window.scrollTo({ top: 0 });
     $('success').focus();
