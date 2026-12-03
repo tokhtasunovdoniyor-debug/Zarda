@@ -69,6 +69,12 @@
   .login { max-width:360px; margin:12vh auto; }
   .warn { background:#fff6e6; border:1px solid #f1d7a6; border-radius:10px; padding:10px 12px; font-size:13px; margin-bottom:12px; }
   .bar { height:8px; background:var(--fg); border-radius:4px; }
+  .order { display:grid; grid-template-columns: 1fr minmax(240px, 320px); gap:16px; }
+  @media (max-width: 760px) { .order { grid-template-columns:1fr; } }
+  .order ul { margin:6px 0 0; padding-left:18px; font-size:13px; }
+  .order textarea { min-height:70px; }
+  .o-new { background:#e6effc; color:#1d4f91; } .o-confirmed { background:#e3f3ea; color:var(--ok); } .o-making { background:#fff0d9; color:var(--warn); }
+  .o-shipped { background:#efe6fb; color:#5b3a99; } .o-delivered { background:#dff1e6; color:var(--ok); } .o-cancelled { background:#eee; color:#777; }
 </style>
 </head>
 <body>
@@ -86,6 +92,7 @@
   <header>
     <b>ZARDA</b>
     <nav id="tabs">
+      <button data-tab="orders">Заказы</button>
       <button data-tab="products" class="on">Товары</button>
       <button data-tab="prepare">Подготовка</button>
       <button data-tab="auto">Автопубликация</button>
@@ -99,6 +106,21 @@
     <div id="alerts"></div>
 
     <!-- Товары -->
+    <section data-view="orders" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">Заказы с сайта <span id="oCount" class="muted"></span></h2>
+          <div class="row">
+            <input id="oSearch" placeholder="Номер, имя, телефон">
+            <select id="oState"><option value="">Все статусы</option></select>
+            <button class="btn ghost small" id="oReload" type="button">Обновить</button>
+          </div>
+        </div>
+        <p class="muted" style="margin:8px 0 0">Покупатель видит статус по своей ссылке (zarda.shop/order). Статус можно менять здесь или кнопками под заказом в Telegram. Комментарий тоже видит покупатель — например, номер отслеживания.</p>
+      </div>
+      <div id="oList"></div>
+    </section>
+
     <section data-view="products">
       <div class="card">
         <div class="row" style="justify-content:space-between">

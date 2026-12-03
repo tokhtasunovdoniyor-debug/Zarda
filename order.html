@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-uz="Buyurtma holati — ZARDA">Статус заказа — ZARDA</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Jost:wght@300;400;500&display=swap">
+<script src="/assets/js/lang.js"></script>
+<link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main id="main" class="wrap os-page">
+  <header class="page-head"><p class="eyebrow" data-uz="Buyurtmangiz">Ваш заказ</p><h1 class="display h-l" id="osTitle" data-uz="Buyurtma holati">Статус заказа</h1></header>
+
+  <p class="muted" id="osLoading" hidden data-uz="Holat yuklanmoqda…">Загружаем статус…</p>
+  <section id="osView" hidden aria-live="polite"></section>
+
+  <section id="osFindBox" hidden>
+    <div class="os-grid">
+      <form id="osForm" class="os-card" novalidate>
+        <h2 class="display h-m" data-uz="Buyurtmani topish">Найти заказ</h2>
+        <p class="muted" data-uz="Buyurtma raqamini va buyurtmada koʻrsatgan telefon raqamingizning oxirgi 4 ta raqamini kiriting.">Введите номер заказа и последние 4 цифры телефона, который вы указали при оформлении.</p>
+        <div class="field">
+          <label for="osId" data-uz="Buyurtma raqami">Номер заказа</label>
+          <input id="osId" name="id" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ZR-261203-ABCDE" required>
+        </div>
+        <div class="field">
+          <label for="osP" data-uz="Telefonning oxirgi 4 ta raqami">Последние 4 цифры телефона</label>
+          <input id="osP" name="p" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="4567" required>
+        </div>
+        <p class="os-err" id="osErr" hidden role="alert"></p>
+        <button class="btn btn-full" type="submit" id="osBtn" data-uz="Holatni koʻrsatish">Показать статус</button>
+      </form>
+      <div class="os-card" id="osMineBox" hidden>
+        <h2 class="display h-m" data-uz="Mening buyurtmalarim">Мои заказы</h2>
+        <ul class="os-mine" id="osMine"></ul>
+      </div>
+    </div>
+  </section>
+  <div style="height:72px"></div>
+</main>
+<div id="site-footer"></div>
+<noscript><p style="padding:16px;text-align:center" data-uz="Buyurtma holatini koʻrish uchun brauzerda JavaScriptni yoqing.">Чтобы увидеть статус заказа, включите JavaScript в браузере.</p></noscript>
+<script type="module" src="/assets/js/pages/order.js"></script>
+</body>
+</html>

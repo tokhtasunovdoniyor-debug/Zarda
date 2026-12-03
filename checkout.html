@@ -59,8 +59,10 @@
     <p class="order-id" id="orderId"></p>
     <p data-uz="Buyurtmangizni oldik va tez orada koʻrsatilgan raqam orqali siz bilan bogʻlanib, tafsilotlar, yetkazib berish va toʻlovni tasdiqlaymiz.">Мы получили ваш заказ и скоро свяжемся с вами по указанному номеру, чтобы подтвердить детали, доставку и оплату.</p>
     <p class="muted small" id="successTotal"></p>
+    <p class="muted small" id="trackHint" hidden></p>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px">
-      <a class="btn" href="/catalog" data-uz="Xaridni davom ettirish">Продолжить покупки</a>
+      <a class="btn" id="trackLink" href="/order" hidden data-uz="Buyurtmani kuzatish">Следить за заказом</a>
+      <a class="btn" id="shopMore" href="/catalog" data-uz="Xaridni davom ettirish">Продолжить покупки</a>
       <a class="btn btn-ghost" id="tgLink" href="#" target="_blank" rel="noopener" data-uz="Telegramʼda yozish">Написать в Telegram</a>
     </div>
   </section>
