@@ -79,7 +79,7 @@ function footer() {
     <div class="wrap ftr-grid">
       <div class="ftr-brand"><a class="logo logo-light" href="/"><img src="/assets/img/logo-light.png" alt="ZARDA" width="506" height="103"></a><p>${t('ftrAbout')}</p>${langSwitch('lang-ftr')}</div>
       <div><h3>${t('shop')}</h3><a href="/catalog?sort=new">${t('new')}</a><a href="/catalog">${t('catalog')}</a><a href="/catalog?sort=popular">${t('bestsellers')}</a></div>
-      <div><h3>${t('customers')}</h3><a href="/delivery">${t('delivery')}</a><a href="/payment">${t('payment')}</a><a href="/returns">${t('returns')}</a></div>
+      <div><h3>${t('customers')}</h3><a href="/order">${t('orderStatus')}</a><a href="/delivery">${t('delivery')}</a><a href="/payment">${t('payment')}</a><a href="/returns">${t('returns')}</a></div>
       <div><h3>${t('company')}</h3><a href="/about">${t('about')}</a><a href="/contacts">${t('contacts')}</a><a href="/privacy">${t('privacy')}</a></div>
       <div><h3>${t('inTouch')}</h3>
         <a href="https://t.me/${esc(STORE.telegram)}" rel="noopener" target="_blank">Telegram</a>

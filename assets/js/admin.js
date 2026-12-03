@@ -55,6 +55,7 @@ function tab(name) {
   if (name === 'log') loadLog();
   if (name === 'auto') renderAuto();
   if (name === 'prepare') renderDrafts();
+  if (name === 'orders') loadOrders();
 }
 $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) tab(b.dataset.tab); });
 
@@ -377,8 +378,84 @@ async function boot() {
     const h = location.hash;
     if (h.startsWith('#post=')) { tab('prepare'); openPost(decodeURIComponent(h.slice(6))); }
     else if (h === '#connected') { toast('Instagram подключён ✓'); tab('auto'); }
+    else if (h === '#orders') tab('orders');
     else if (h.startsWith('#err=')) { toast(decodeURIComponent(h.slice(5)), true); tab('auto'); }
     if (h) history.replaceState(null, '', '/admin');
   } catch (err) { if (err.message !== 'Нужен вход') toast(err.message, true); }
 }
 boot();
+
+
+// ---- site orders: status the customer sees at zarda.shop/order ----
+const O = { list: [], statuses: [] };
+const money = (n) => `${new Intl.NumberFormat('ru-RU').format(n || 0).replace(/ /g, ' ')} сум`;
+const sLabel = (id) => { const s = O.statuses.find((x) => x.id === id); return s ? `${s.emoji} ${s.ru}` : id; };
+
+async function loadOrders() {
+  try {
+    const r = await api('orders');
+    O.list = r.orders; O.statuses = r.statuses;
+    const sel = $('#oState'); const cur = sel.value;
+    sel.innerHTML = '<option value="">Все статусы</option>' + O.statuses.map((s) => `<option value="${s.id}">${esc(`${s.emoji} ${s.ru}`)}</option>`).join('');
+    sel.value = cur;
+    renderOrders();
+  } catch (e) { if (e.message !== 'Нужен вход') toast(e.message, true); }
+}
+
+function renderOrders() {
+  const q = $('#oSearch').value.trim().toLowerCase();
+  const st = $('#oState').value;
+  const list = O.list.filter((o) => (!st || o.status === st)
+    && (!q || `${o.id} ${o.customer?.name} ${o.customer?.phone} ${o.customer?.city}`.toLowerCase().includes(q)));
+  $('#oCount').textContent = `(${list.length}${list.length !== O.list.length ? ` из ${O.list.length}` : ''})`;
+  if (!O.list.length) { $('#oList').innerHTML = '<div class="card muted">Пока нет заказов с сайта. Новые заказы появятся здесь сразу после оформления.</div>'; return; }
+  $('#oList').innerHTML = list.map((o) => `
+    <div class="card" data-order="${esc(o.id)}">
+      <div class="order">
+        <div>
+          <div class="row" style="justify-content:space-between">
+            <b>№ ${esc(o.id)}</b>
+            <span class="badge o-${esc(o.status)}">${esc(sLabel(o.status))}</span>
+          </div>
+          <div class="muted">${fmt(o.createdAt)} · ${esc(o.customer?.name)} · ${esc(o.customer?.phone)} · ${esc(o.customer?.city)}</div>
+          <div class="muted">${esc(o.customer?.address)}${o.customer?.comment ? ` · 💬 ${esc(o.customer.comment)}` : ''}</div>
+          <ul>${o.items.map((i) => `<li>${esc(i.name)} — ${esc(i.size)}, ${esc(i.color)} × ${i.qty} = ${money(i.total)}</li>`).join('')}</ul>
+          <div style="margin-top:6px"><b>${money(o.total)}</b> <span class="muted">(без доставки)</span></div>
+          <div class="muted" style="margin-top:6px">История: ${o.history.map((h) => `${esc(sLabel(h.s))} ${fmt(h.at)}`).join(' → ')}</div>
+        </div>
+        <div>
+          <label class="muted">Статус</label>
+          <select data-o="status" style="width:100%;margin:4px 0 10px">${O.statuses.map((s) => `<option value="${s.id}"${s.id === o.status ? ' selected' : ''}>${esc(`${s.emoji} ${s.ru}`)}</option>`).join('')}</select>
+          <label class="muted">Комментарий для покупателя</label>
+          <textarea data-o="note" maxlength="500" placeholder="Например: трек-номер, дата доставки" style="margin-top:4px">${esc(o.note || '')}</textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="btn small" data-o="save" type="button">Сохранить</button>
+            <button class="btn ghost small" data-o="copy" type="button">Скопировать ссылку</button>
+            <a class="btn ghost small" href="${esc(rel(o.link))}" target="_blank" rel="noopener">Открыть</a>
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+$('#oSearch').addEventListener('input', renderOrders);
+$('#oState').addEventListener('change', renderOrders);
+$('#oReload').addEventListener('click', loadOrders);
+$('#oList').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-o]'); if (!b) return;
+  const card = b.closest('[data-order]'); const id = card.dataset.order;
+  const o = O.list.find((x) => x.id === id); if (!o) return;
+  if (b.dataset.o === 'copy') {
+    try { await navigator.clipboard.writeText(o.link); toast('Ссылка скопирована — отправьте её покупателю'); } catch { prompt('Ссылка для покупателя:', o.link); }
+    return;
+  }
+  const status = $('[data-o="status"]', card).value;
+  const note = $('[data-o="note"]', card).value;
+  b.disabled = true;
+  try {
+    const r = await api('order_status', { id, status, note });
+    Object.assign(o, r.order);
+    renderOrders();
+    toast(`Сохранено: ${sLabel(r.order.status)}`);
+  } catch (err) { toast(err.message, true); b.disabled = false; }
+});
