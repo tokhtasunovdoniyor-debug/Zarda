@@ -161,7 +161,7 @@ export default async function handler(req, res) {
         if (seen && !b.allowRepeat) return send(res, 400, { ok: false, error: `сторис ${key} уже опубликована` });
         const auth = await igAuth().catch((e) => { throw new Error(explain(e)); });
         const img = `https://wsrv.nl/?url=${encodeURIComponent(src)}&w=1080&output=jpg&q=90`;
-        const r = await publishMedia(auth, { images: [img], story: true }).catch((e) => { throw new Error(explain(e)); });
+        const r = await publishMedia(auth, { images: [img], story: true }).catch((e) => { const m = explain(e); throw new Error(m === e.message ? m : `${m} · ${e.message}`); });
         await redis([['SADD', `${P}stories`, key]]);
         await log('publish', `Сторис опубликована: ${key}`, { by: 'panel' });
         return send(res, 200, { ok: true, id: r.id, key });
