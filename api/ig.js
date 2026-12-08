@@ -11,7 +11,7 @@
 //        POST needs the admin cookie + header «X-Zarda-Admin: 1» (CSRF guard; cookie is SameSite=Strict too).
 import { storeReady, redis } from '../lib/tgstore.js';
 import { isAdmin, login, logoutCookie, isCron, adminConfigured } from '../lib/igauth.js';
-import { P, getSettings, saveSettings, cleanSettings, allPosts, getPost, readLog, log, publishedMap, STATUS } from '../lib/igstore.js';
+import { P, getSettings, saveSettings, cleanSettings, allPosts, getPost, savePost, readLog, log, publishedMap, STATUS } from '../lib/igstore.js';
 import { authorizeUrl, finishOAuth, disconnect, oauthConfigured, explain, igAuth, publishMedia } from '../lib/igapi.js';
 import { loadCatalog } from '../lib/igcatalog.js';
 import { igImageUrl, aiReport } from '../lib/igcontent.js';
@@ -148,6 +148,10 @@ export default async function handler(req, res) {
       }
       case 'retry': {
         const post = await getPost(id);
+        // A post stuck in «publishing» for > 10 min (function killed by the 60 s limit) can be retried too.
+        if (post && post.status === 'publishing' && Date.now() - (post.publishStartedAt || 0) > 10 * 60_000) {
+          post.status = 'failed'; post.error = 'публикация прервалась'; await savePost(post);
+        }
         if (!post || !['failed', 'approved'].includes(post.status)) return send(res, 400, { ok: false, error: 'повторить можно только пост с ошибкой' });
         const r = await W.approve(id, { when: 'now', by: 'panel (повтор)' });
         return send(res, 200, { ok: !r.error, ...r });
