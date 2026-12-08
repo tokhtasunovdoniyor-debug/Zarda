@@ -684,3 +684,41 @@ html.pt-in body::after { content: 'ZARDA'; animation: ptLift .8s cubic-bezier(.7
 .os-mine { list-style: none; margin: 0; padding: 0; }
 .os-mine a { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .os-mine small { color: var(--muted); }
+
+/* ---- «world-class» touches (assets/js/motion.js) ----------------------------------- */
+/* smart header: hides while scrolling down, returns on the way up */
+.hdr { transition: border-color .3s, transform .45s var(--ease); }
+html.hdr-hidden .hdr { transform: translateY(-100%); }
+html.hdr-hidden .toolbar { top: 0; }
+html.hdr-hidden .buy { top: 28px; }
+html.hdr-hidden .summary { top: 24px; }
+.toolbar, .buy, .summary { transition: top .45s var(--ease); }
+/* buttons: label rolls up, a copy rolls in */
+.roll { position: relative; display: inline-block; overflow: hidden; vertical-align: top; }
+.roll-a, .roll-b { display: block; transition: transform .5s cubic-bezier(.7, 0, .2, 1); }
+.roll-b { position: absolute; left: 0; top: 0; width: 100%; transform: translateY(105%); }
+@media (hover: hover) { .btn:hover .roll-a { transform: translateY(-105%); } .btn:hover .roll-b { transform: none; } }
+/* text links: the underline retracts to the right and redraws from the left */
+.arrow-link { border-bottom: 0; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; transition: background-size .5s var(--ease); }
+@media (hover: hover) { .arrow-link:hover { animation: lineRedraw .7s var(--ease); } }
+@keyframes lineRedraw { 0% { background-size: 100% 1px; background-position: 100% 100%; } 45% { background-size: 0 1px; background-position: 100% 100%; } 46% { background-position: 0 100%; } 100% { background-size: 100% 1px; background-position: 0 100%; } }
+/* photos fade in when loaded */
+html.img-fade :is(.card-link img, .w-media img, .promo img, .split-media img, .story-media img, .gallery-track img, .cat-img img):not(.is-loaded) { opacity: 0; }
+html.img-fade :is(.w-media img, .split-media img, .story-media img, .gallery-track img, .cat-img img) { transition: opacity .8s var(--ease), transform 1.4s var(--ease); }
+/* product cards: flip through photos with the mouse */
+.card-bars { position: absolute; left: 10px; right: 10px; top: 8px; display: flex; gap: 4px; z-index: 2; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.card-bars i { flex: 1; height: 2px; background: rgba(255,255,255,.55); box-shadow: 0 0 0 .5px rgba(0,0,0,.06); }
+.card-bars i.on { background: var(--ink); }
+.card-media.scrub .card-bars { opacity: 1; }
+.card-media.scrub .badge { opacity: 0; }
+.card-media.scrub .card-link img.alt { opacity: 0 !important; }
+.card-media.scrub .card-link img:first-child { transform: none !important; }
+/* product page: zoom under the mouse */
+@media (hover: hover) and (min-width: 900px) {
+  .pdp .gallery-track figure { overflow: hidden; }
+  .pdp .gallery-track figure img { transition: transform .5s var(--ease), opacity .8s var(--ease); }
+  .pdp .gallery-track figure.zooming img { transform: scale(1.9); }
+}
+/* «Вы недавно смотрели»: keep rows full */
+@media (min-width: 768px) and (max-width: 1199px) { .recent .grid > .card:nth-child(4) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hdr, .toolbar, .buy, .summary, .roll-a, .roll-b { transition: none; } }
