@@ -51,6 +51,11 @@ export async function initMotion() {
   run(flyToCart);
   run(productPage);
   run(heroMouse);
+  run(smartHeader);
+  run(rollButtons);
+  run(imageFade);
+  run(cardScrub);
+  run(productZoom);
   run(magnetic);
   run(cartBump);
   // Images change section heights as they load.
@@ -156,9 +161,28 @@ function cards(gsap, ScrollTrigger) {
   watch(document.querySelectorAll('.grid .card'));
   // Catalog filters and related products replace grid contents — animate the new cards too.
   document.querySelectorAll('.grid').forEach((grid) => {
+    // Catalog filters/sorting: cards that stay on screen glide to their new place (FLIP), new ones fade in.
+    let before = null;
+    grid.addEventListener('grid:before', () => {
+      before = new Map([...grid.querySelectorAll('.card[data-pid]')].map((c) => [c.dataset.pid, c.getBoundingClientRect()]));
+    });
     new MutationObserver((list) => {
       const added = list.flatMap((m) => [...m.addedNodes]).filter((n) => n.nodeType === 1 && n.classList.contains('card'));
-      if (added.length) { watch(added); ScrollTrigger.refresh(); }
+      if (!added.length) return;
+      const old = before; before = null;
+      const fresh = [];
+      added.forEach((c) => {
+        const r0 = old?.get(c.dataset.pid);
+        const r1 = c.getBoundingClientRect();
+        const onScreen = r1.bottom > 0 && r1.top < window.innerHeight;
+        if (r0 && onScreen) {
+          gsap.fromTo(c, { x: r0.left - r1.left, y: r0.top - r1.top, autoAlpha: 1 }, { x: 0, y: 0, duration: 0.75, ease: 'expo.out', clearProps: 'transform' });
+        } else if (old && onScreen) {
+          gsap.fromTo(c, { autoAlpha: 0, scale: 0.94 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: 'power3.out', delay: 0.1, clearProps: 'transform' });
+        } else fresh.push(c);
+      });
+      if (fresh.length) watch(fresh);
+      ScrollTrigger.refresh();
     }).observe(grid, { childList: true });
   });
   // Category tiles on the home page.
@@ -361,6 +385,107 @@ function heroMouse(gsap) {
     yTo(((e.clientY - r.top) / r.height - 0.5) * -16);
   });
   hero.addEventListener('pointerleave', () => { xTo(0); yTo(0); });
+}
+
+// ---- header hides while scrolling down, comes back on the way up (more room for photos) ----
+function smartHeader() {
+  const lenis = window.__lenis;
+  const root = document.documentElement;
+  let lastY = window.scrollY;
+  const update = (y) => {
+    const overlayOpen = root.classList.contains('noscroll') || document.querySelector('[data-overlay]:not([hidden])');
+    if (overlayOpen || y < 240) root.classList.remove('hdr-hidden');
+    else if (y > lastY + 6) root.classList.add('hdr-hidden');
+    else if (y < lastY - 6) root.classList.remove('hdr-hidden');
+    if (Math.abs(y - lastY) > 6) lastY = y;
+  };
+  if (lenis) lenis.on('scroll', ({ scroll }) => update(scroll));
+  else window.addEventListener('scroll', () => update(window.scrollY), { passive: true });
+  // Keyboard users: show the header when focus moves into it.
+  document.getElementById('hdr')?.addEventListener('focusin', () => root.classList.remove('hdr-hidden'));
+}
+
+// ---- buttons: the label rolls up and a copy rolls in on hover (desktop) ------------
+function rollButtons() {
+  if (!finePointer) return;
+  const wrap = (b) => {
+    if (b.dataset.roll || b.children.length || !b.textContent.trim()) return;
+    const txt = b.textContent.trim();
+    b.dataset.roll = '1';
+    b.innerHTML = `<span class="roll"><span class="roll-a">${txt.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</span><span class="roll-b" aria-hidden="true">${txt.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</span></span>`;
+  };
+  // Only plain-text buttons that keep their label (not the dynamic «add to cart» / checkout buttons).
+  document.querySelectorAll('a.btn, .hero .btn, .winter-side .btn, .tg-actions .btn, .steps-cta .btn, .split-copy .btn, .ftr-top .btn').forEach(wrap);
+}
+
+// ---- photos fade in when they finish loading instead of popping in -----------------
+function imageFade() {
+  const SEL = '.card-link img, .w-media img, .promo img, .split-media img, .story-media img, .gallery-track img, .cat-img img, .os-page img';
+  const done = (img) => img.classList.add('is-loaded');
+  document.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') done(e.target); }, true);
+  document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') done(e.target); }, true);
+  const mark = (rootEl) => rootEl.querySelectorAll(SEL).forEach((img) => { if (img.complete) done(img); });
+  mark(document);
+  document.documentElement.classList.add('img-fade');
+  new MutationObserver(() => mark(document)).observe(document.body, { childList: true, subtree: true });
+}
+
+// ---- product cards (desktop): moving the mouse across the photo flips through all photos ----
+function cardScrub() {
+  if (!finePointer) return;
+  const state = new WeakMap();
+  const setup = (media) => {
+    let imgs; try { imgs = JSON.parse(media.dataset.imgs || '[]'); } catch { imgs = []; }
+    if (imgs.length < 3) return null;
+    imgs.forEach((u) => { const i = new Image(); i.src = u; }); // preload once
+    const bars = document.createElement('span');
+    bars.className = 'card-bars';
+    bars.setAttribute('aria-hidden', 'true');
+    bars.innerHTML = imgs.map(() => '<i></i>').join('');
+    media.append(bars);
+    const st = { imgs, bars: [...bars.children], img: media.querySelector('.card-link img'), first: null, i: -1 };
+    st.first = st.img.getAttribute('src');
+    state.set(media, st);
+    return st;
+  };
+  const show = (st, i) => {
+    if (i === st.i) return;
+    st.i = i;
+    st.img.src = st.imgs[i];
+    st.img.removeAttribute('srcset');
+    st.bars.forEach((b, k) => b.classList.toggle('on', k === i));
+  };
+  document.addEventListener('pointermove', (e) => {
+    const media = e.target.closest?.('.card-media[data-imgs]');
+    if (!media) return;
+    const st = state.get(media) || setup(media);
+    if (!st) return;
+    media.classList.add('scrub');
+    const r = media.getBoundingClientRect();
+    show(st, Math.min(st.imgs.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * st.imgs.length))));
+  }, { passive: true });
+  document.addEventListener('pointerout', (e) => {
+    const media = e.target.closest?.('.card-media.scrub');
+    if (!media || media.contains(e.relatedTarget)) return;
+    const st = state.get(media);
+    media.classList.remove('scrub');
+    if (st) { st.img.src = st.first; st.i = -1; st.bars.forEach((b) => b.classList.remove('on')); }
+  });
+}
+
+// ---- product page (desktop): photo zooms in under the mouse --------------------------
+function productZoom() {
+  if (!finePointer || !window.matchMedia('(min-width: 900px)').matches) return;
+  document.querySelectorAll('.pdp .gallery-track figure').forEach((fig) => {
+    const img = fig.querySelector('img');
+    if (!img) return;
+    fig.addEventListener('pointerenter', () => fig.classList.add('zooming'));
+    fig.addEventListener('pointermove', (e) => {
+      const r = fig.getBoundingClientRect();
+      img.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`;
+    });
+    fig.addEventListener('pointerleave', () => fig.classList.remove('zooming'));
+  });
 }
 
 // ---- magnetic buttons on desktop (React Bits «magnet» idea) ----------------------

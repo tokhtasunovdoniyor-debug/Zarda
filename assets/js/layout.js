@@ -110,8 +110,8 @@ export function productCard(p, { eager = false } = {}) {
     : p.isNew ? `<span class="badge">${t('newBadge')}</span>` : '';
   const sizes = sizesOf(p);
   return `
-  <article class="card${av.key === 'out' ? ' is-out' : ''}">
-    <div class="card-media">
+  <article class="card${av.key === 'out' ? ' is-out' : ''}" data-pid="${esc(p.id)}">
+    <div class="card-media"${p.images.length > 2 ? ` data-imgs="${esc(JSON.stringify(p.images.slice(0, 6).map((u) => imgUrl(u, 700))))}"` : ''}>
       <a class="card-link" href="${href}" tabindex="-1" aria-hidden="true">
         ${imgTag(p.images[0], { alt: '', sizes: '(min-width:1200px) 25vw, (min-width:768px) 33vw, 50vw', w: 700, eager })}
         ${second ? imgTag(second, { alt: '', sizes: '(min-width:1200px) 25vw, (min-width:768px) 33vw, 50vw', w: 700, cls: 'alt' }) : ''}
