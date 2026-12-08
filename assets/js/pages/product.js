@@ -1,5 +1,6 @@
 import { PRODUCTS, STORE, getProduct, getCategory } from '/data/products.js';
 import { initLayout, productCard, toast, openCart, openOverlay, closeOverlay, availability, icon } from '/assets/js/layout.js';
+import { rememberView, recentProducts } from '/assets/js/recent.js';
 import { esc, money, imgTag, imgUrl } from '/assets/js/store.js';
 import { newSelection, pickerHTML, bindPicker } from '/assets/js/picker.js';
 import { t, lang, pName, pDesc, pDetails, catName } from '/assets/js/i18n.js';
@@ -110,6 +111,17 @@ function render(p) {
     .concat(PRODUCTS.filter((x) => x.id !== p.id && x.available !== false && x.category !== p.category && x.featured))
     .slice(0, 4);
   if (related.length) { document.getElementById('related').hidden = false; document.getElementById('relGrid').innerHTML = related.map((x) => productCard(x)).join(''); }
+
+  // «Вы недавно смотрели»: other products this visitor opened (this browser only).
+  const recent = recentProducts({ exclude: [p.id, ...related.map((x) => x.id)], limit: 4 });
+  if (recent.length) {
+    const sec = document.createElement('section');
+    sec.className = 'section recent';
+    sec.setAttribute('aria-labelledby', 'recentTitle');
+    sec.innerHTML = `<div class="section-head"><div><p class="eyebrow">${esc(t('recentEyebrow'))}</p><h2 class="display h-l" id="recentTitle">${esc(t('recentTitle'))}</h2></div></div><div class="grid">${recent.map((x) => productCard(x)).join('')}</div>`;
+    document.getElementById('related').after(sec);
+  }
+  rememberView(p.id);
 }
 
 function openViewer(p, start) {

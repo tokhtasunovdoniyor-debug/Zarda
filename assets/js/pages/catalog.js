@@ -91,6 +91,7 @@ function render() {
   $('fColors').innerHTML = allColors.map((c) => `<button class="opt" type="button" data-color="${esc(c.name)}" aria-pressed="${state.colors.has(c.name)}"><i style="background:${esc(c.hex)}"></i>${esc(colorName(c.name))}</button>`).join('');
 
   const list = filtered();
+  $('grid').dispatchEvent(new CustomEvent('grid:before')); // motion.js remembers card positions to animate the reorder
   $('grid').innerHTML = list.map((p, i) => productCard(p, { eager: i < 2 })).join('');
   $('empty').hidden = list.length > 0;
   $('count').textContent = t('items', { n: list.length });

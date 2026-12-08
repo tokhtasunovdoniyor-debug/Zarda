@@ -2,6 +2,7 @@ import { PRODUCTS, CATEGORIES, SITE_IMAGES, STORE, isInStock } from '/data/produ
 import { initLayout, productCard, icon } from '/assets/js/layout.js';
 import { imgTag, esc, money } from '/assets/js/store.js';
 import { initReveal } from '/assets/js/reveal.js';
+import { recentProducts } from '/assets/js/recent.js';
 import { t, catName, pName } from '/assets/js/i18n.js';
 
 initLayout();
@@ -19,6 +20,16 @@ for (const pool of [(p) => p.featured, () => true]) {
 }
 document.getElementById('newGrid').innerHTML = (newIn.length ? newIn : visible.slice(0, 8)).map((p) => productCard(p)).join('');
 document.getElementById('bestGrid').innerHTML = (best.length ? best.slice(0, 8) : visible.slice(0, 8)).map((p) => productCard(p)).join('');
+
+// «Вы недавно смотрели» under «Новая коллекция» — only for visitors who already opened 2+ products.
+const recent = recentProducts({ limit: 4 });
+if (recent.length >= 2) {
+  const sec = document.createElement('section');
+  sec.className = 'wrap section recent';
+  sec.setAttribute('aria-labelledby', 'recentTitle');
+  sec.innerHTML = `<div class="section-head"><div><p class="eyebrow">${esc(t('recentEyebrow'))}</p><h2 class="display h-l" id="recentTitle">${esc(t('recentTitle'))}</h2></div></div><div class="grid">${recent.map((p) => productCard(p)).join('')}</div>`;
+  document.getElementById('newGrid').closest('section').after(sec);
+}
 
 // Winter showcase: dark section with a horizontal rail of the winter collection (winter: true).
 const winter = visible.filter((p) => p.winter);
