@@ -344,17 +344,7 @@ export const UZ_PRODUCTS = {
     name: 'Oversayz toʻqilgan kardigan',
     description: 'Har kungi obrazlar uchun minimalistik dizayndagi toʻqilgan kardigan. Erkin oversayz bichim, yumshoq va badanga yoqimli toʻqima, klassik dumaloq yoqa va tugmali. Jinsi, klassik shimlar va oddiy futbolkalar bilan oson uygʻunlashadi.',
     details: ['Tarkibi: 70% akril, 30% jun', 'Bichim: erkin, oversayz', 'Yoqa: dumaloq', 'Tugmali', 'Yeng uchi va pastki qismi: elastik rezinka'],
-  },  'zr-157': {
-    name: 'Molniyali fakturali polo-jemper',
-    description: 'Qaytarma yoqali va kalta molniyali fakturali jemper — sviter va polo oʻrtasidagi narsa. Zich melanj toʻqima issiqni yaxshi saqlaydi, tushirilgan yelkali erkin bichim harakatni cheklamaydi. Molniyani boʻyingacha yopish yoki ochiq qoldirib, koʻylak yoqasini chiqarish mumkin. Koʻylak, futbolka, jinsi va klassik shimlar bilan mos keladi.',
-    details: ['Bichim: erkin, tushirilgan yelka', 'Yoqa: qaytarma, kalta molniya', 'Yeng uchi va pastki qismi: rezinka'],
-  },
-  'zr-158': {
-    name: 'Naqshli toʻqilgan jaket',
-    description: 'Skandinav naqshli — qor parchalari va bugʻular tasvirlangan molniyali issiq toʻqilgan jaket. Baland tik yoqa boʻynni shamoldan himoya qiladi, zich toʻqima issiqni yaxshi saqlaydi. Qora naqshli kulrang rang sokin va shu bilan birga bayramona koʻrinadi. Futbolka, longsliv yoki koʻylak ustidan kiyiladi, jinsi va keng shimlar bilan juda yaxshi koʻrinadi.',
-    details: ['Molniyali', 'Yoqa: baland tik', 'Naqsh: skandinav (qor parchalari va bugʻular)'],
-  },
-  'zr-159': {
+  },  'zr-159': {
     name: 'Keng yarim klassik shim',
     description: 'Yarim klassik bichimdagi keng shim: klassikaga oʻxshab koʻrinadi, sport shimidek qulay. Bogʻichli rezinka belbogʻ kamarsiz qomatga oʻtiradi, oldidagi burmalar chiroyli hajm beradi. Erkin toʻgʻri pocha harakatni cheklamaydi. Har kuni xudi va krossovka bilan yoki qatʼiyroq obraz uchun koʻylak va jemper bilan kiyiladi.',
     details: ['Bichim: keng, toʻgʻri', 'Belbogʻ: bogʻichli rezinka', 'Oldida burmalar, yon choʻntaklar'],
