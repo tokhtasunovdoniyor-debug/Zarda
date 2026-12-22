@@ -775,6 +775,11 @@ export const SITE_IMAGES = {
 // New channel posts with a price become products automatically (api/telegram.js → Redis).
 // They are merged in front of the hand-made list above. In the browser this happens once on
 // page load; the order API calls loadDynamicProducts() on every request so prices are always current.
+// Repeats hidden from the catalog (2026-12-22): tg785 is the channel's second copy of tg784;
+// zr-127, zr-129, zr-131 (trousers) use the same video frames as zr-126, zr-128, zr-130.
+// Remove an id from this list to show the product again.
+const HIDDEN_IDS = new Set(['tg785', 'zr-127', 'zr-129', 'zr-131']);
+for (let i = PRODUCTS.length - 1; i >= 0; i--) if (HIDDEN_IDS.has(PRODUCTS[i].id)) PRODUCTS.splice(i, 1);
 const STATIC_PRODUCTS = PRODUCTS.slice();
 // Better photos for synced products whose post had only a video (Telegram gives bots a tiny cover).
 // Keys are synced product ids (tg<post>-<n>): main photo first, then plain close-ups (-d1..-d3), like other products.
@@ -797,7 +802,7 @@ export async function loadDynamicProducts() {
     }
   } catch { /* offline or not configured: the hand-made catalog still works */ }
   const known = new Set(STATIC_PRODUCTS.map((p) => p.id));
-  dyn = dyn.filter((p) => p && p.id && !known.has(p.id)).map((p) => (DYNAMIC_IMAGES[p.id] ? { ...p, images: DYNAMIC_IMAGES[p.id] } : p));
+  dyn = dyn.filter((p) => p && p.id && !known.has(p.id) && !HIDDEN_IDS.has(p.id)).map((p) => (DYNAMIC_IMAGES[p.id] ? { ...p, images: DYNAMIC_IMAGES[p.id] } : p));
   PRODUCTS.splice(0, PRODUCTS.length, ...dyn, ...STATIC_PRODUCTS);
   return PRODUCTS;
 }
