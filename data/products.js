@@ -786,6 +786,19 @@ const STATIC_PRODUCTS = PRODUCTS.slice();
 const DYNAMIC_IMAGES = {
   'tg763-1': ['/images/products/tg763-1-main.jpg', '/images/products/tg763-1-d1.jpg', '/images/products/tg763-1-d2.jpg', '/images/products/tg763-1-d3.jpg'],
   'tg763-2': ['/images/products/tg763-2-main.jpg', '/images/products/tg763-2-d1.jpg', '/images/products/tg763-2-d2.jpg', '/images/products/tg763-2-d3.jpg'],
+  tg793: img('tg793', 2),
+  tg794: img('tg794', 3),
+};
+// Corrections for synced products the post parser misreads (posts 793 and 794 mention a jacket in the
+// text, so it took them for «Куртка»). Price, sizes and availability still come from the channel post.
+const AI_PHOTO_NOTE = 'Изображения созданы нейросетью: детали и оттенок могут отличаться. Реальный вид — на видео в Telegram';
+const DYNAMIC_FIXES = {
+  tg793: { name: 'Базовый лонгслив', category: 'knitwear', details: ['Вырез: круглый', 'Рукав: длинный', AI_PHOTO_NOTE] },
+  tg794: {
+    name: 'Трикотажная американка', category: 'knitwear',
+    details: ['Вырез: круглый, горловина в рубчик', 'Рукав: короткий', 'Низ и рукава: резинка', AI_PHOTO_NOTE],
+    colors: [NAVY, { name: 'Белый', hex: '#f4f3ef' }, { name: 'Сине-зелёный', hex: '#121c25' }],
+  },
 };
 export async function loadDynamicProducts() {
   let dyn = [];
@@ -802,7 +815,7 @@ export async function loadDynamicProducts() {
     }
   } catch { /* offline or not configured: the hand-made catalog still works */ }
   const known = new Set(STATIC_PRODUCTS.map((p) => p.id));
-  dyn = dyn.filter((p) => p && p.id && !known.has(p.id) && !HIDDEN_IDS.has(p.id)).map((p) => (DYNAMIC_IMAGES[p.id] ? { ...p, images: DYNAMIC_IMAGES[p.id] } : p));
+  dyn = dyn.filter((p) => p && p.id && !known.has(p.id) && !HIDDEN_IDS.has(p.id)).map((p) => ({ ...p, ...DYNAMIC_FIXES[p.id], images: DYNAMIC_IMAGES[p.id] || p.images }));
   PRODUCTS.splice(0, PRODUCTS.length, ...dyn, ...STATIC_PRODUCTS);
   return PRODUCTS;
 }

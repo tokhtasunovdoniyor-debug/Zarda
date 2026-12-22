@@ -43,7 +43,7 @@ export const UZ_COLORS = {
   'Светло-серый': 'Och kulrang',
   'Зелёный': 'Yashil',
   'Красный': 'Qizil',
-  'Белый': 'Oq',
+  'Белый': 'Oq', 'Сине-зелёный': 'Koʻk-yashil',
   'Оранжевый': 'Toʻq sariq',
   'Тёмно-коричневый': 'Toʻq jigarrang',
   'Графит': 'Grafit',
@@ -344,7 +344,18 @@ export const UZ_PRODUCTS = {
     name: 'Oversayz toʻqilgan kardigan',
     description: 'Har kungi obrazlar uchun minimalistik dizayndagi toʻqilgan kardigan. Erkin oversayz bichim, yumshoq va badanga yoqimli toʻqima, klassik dumaloq yoqa va tugmali. Jinsi, klassik shimlar va oddiy futbolkalar bilan oson uygʻunlashadi.',
     details: ['Tarkibi: 70% akril, 30% jun', 'Bichim: erkin, oversayz', 'Yoqa: dumaloq', 'Tugmali', 'Yeng uchi va pastki qismi: elastik rezinka'],
-  },  'zr-159': {
+  },
+  tg793: {
+    name: 'Oddiy longsliv',
+    description: 'Dumaloq yoqali, printsiz va ortiqcha detallarsiz silliq longsliv. Shim yoki jinsi bilan oʻzi ham yaxshi, salqin havoda kardigan, zipka yoki kurtka ostidan kiyiladi.',
+    details: ['Yoqa: dumaloq', 'Yeng: uzun', 'Rasmlar neyrotarmoq yordamida yaratilgan: detallar va rang farq qilishi mumkin. Asl koʻrinishi — Telegramdagi videoda'],
+  },
+  tg794: {
+    name: 'Trikotaj amerikanka',
+    description: 'Zich yoqali, yenglari va pasti rezinkali futbolka. Oddiy futbolkadan ixchamroq koʻrinadi: klassik shim, jinsi va ochiq kurtka ostiga mos.',
+    details: ['Yoqa: dumaloq, rezinkali', 'Yeng: kalta', 'Pasti va yenglari: rezinka', 'Rasmlar neyrotarmoq yordamida yaratilgan: detallar va rang farq qilishi mumkin. Asl koʻrinishi — Telegramdagi videoda'],
+  },
+  'zr-159': {
     name: 'Keng yarim klassik shim',
     description: 'Yarim klassik bichimdagi keng shim: klassikaga oʻxshab koʻrinadi, sport shimidek qulay. Bogʻichli rezinka belbogʻ kamarsiz qomatga oʻtiradi, oldidagi burmalar chiroyli hajm beradi. Erkin toʻgʻri pocha harakatni cheklamaydi. Har kuni xudi va krossovka bilan yoki qatʼiyroq obraz uchun koʻylak va jemper bilan kiyiladi.',
     details: ['Bichim: keng, toʻgʻri', 'Belbogʻ: bogʻichli rezinka', 'Oldida burmalar, yon choʻntaklar'],
