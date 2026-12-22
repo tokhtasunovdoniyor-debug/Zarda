@@ -1,5 +1,5 @@
 // ============================================================================
-//  ZARDA.SHOP — Uzbek (Latin) texts for the catalog
+//  MAVIEN — Uzbek (Latin) texts for the catalog
 // ============================================================================
 //  Russian texts in products.js are the source of truth (orders reach the manager
 //  in Russian). This file only adds the Uzbek name / description / details shown

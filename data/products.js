@@ -1,5 +1,5 @@
 // ============================================================================
-//  ZARDA.SHOP — PRODUCT CATALOG (single source of truth)
+//  MAVIEN — PRODUCT CATALOG (single source of truth)
 // ============================================================================
 //  This one file is read by BOTH the storefront (browser) and the order API
 //  (api/order.js). The server recalculates every price from this file, so a
@@ -24,7 +24,7 @@
 // ============================================================================
 
 export const STORE = {
-  name: 'ZARDA',
+  name: 'MAVIEN',
   currency: 'UZS',
   // true → site shows a "demo catalog" notice and Telegram orders are marked [DEMO].
   demo: false,
