@@ -12,7 +12,7 @@ const id = new URLSearchParams(location.search).get('id');
 const p = getProduct(id);
 
 if (!p) {
-  document.title = `${t('notFound')} — ZARDA`;
+  document.title = `${t('notFound')} — MAVIEN`;
   root.innerHTML = `<div class="empty" style="padding:120px 0"><h1 class="display h-m">${t('notFound')}</h1><p style="margin-top:16px">${t('notFoundHint')}</p><a class="btn" href="/catalog">${t('toCatalog')}</a></div>`;
   const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.append(m);
 } else {
@@ -23,14 +23,14 @@ function render(p) {
   const cat = getCategory(p.category);
   const av = availability(p);
   const name = pName(p), desc = pDesc(p);
-  document.title = `${name} — ZARDA`;
+  document.title = `${name} — MAVIEN`;
   document.querySelector('meta[name="description"]').content = `${name}: ${desc}`.slice(0, 160);
 
   const ld = document.createElement('script');
   ld.type = 'application/ld+json';
   ld.textContent = JSON.stringify({
     '@context': 'https://schema.org', '@type': 'Product', name, sku: p.id, description: desc, inLanguage: lang,
-    image: p.images.map((u) => imgUrl(u, 1200)), brand: { '@type': 'Brand', name: 'ZARDA' },
+    image: p.images.map((u) => imgUrl(u, 1200)), brand: { '@type': 'Brand', name: 'MAVIEN' },
     offers: { '@type': 'Offer', priceCurrency: 'UZS', price: p.price, availability: av.key === 'out' ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' },
   });
   document.head.append(ld);

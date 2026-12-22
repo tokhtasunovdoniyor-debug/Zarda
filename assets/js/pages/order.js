@@ -42,7 +42,7 @@ function render(o) {
       <span class="os-step-t">${esc(L(s))}</span>${reached[id] && state !== 'todo' ? `<span class="os-step-d">${esc(when(reached[id]))}</span>` : ''}</li>`;
   }).join('');
   $('osTitle').textContent = t('orderNo', { id: o.id });
-  document.title = `${t('orderStatus')} ${o.id} — ZARDA`;
+  document.title = `${t('orderStatus')} ${o.id} — MAVIEN`;
   $('osView').innerHTML = `
     <div class="os-status ${cancelled ? 'is-cancelled' : ''}">
       <p class="eyebrow">${esc(t('orderStatus'))}</p>

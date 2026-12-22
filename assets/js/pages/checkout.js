@@ -145,7 +145,7 @@ $('orderForm').addEventListener('submit', async (e) => {
       $('shopMore').classList.add('btn-ghost');
       $('trackHint').textContent = t('trackHint'); $('trackHint').hidden = false;
     }
-    document.title = `${t('doneTitle')} — ZARDA`;
+    document.title = `${t('doneTitle')} — MAVIEN`;
     window.scrollTo({ top: 0 });
     $('success').focus();
   } catch (err) {

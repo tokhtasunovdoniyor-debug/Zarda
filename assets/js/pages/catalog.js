@@ -84,7 +84,7 @@ function render() {
   const cat = CATEGORIES.find((c) => c.id === state.category);
   const title = state.category === WINTER ? t('winterTitle') : cat ? catName(cat) : t('catalog');
   $('catTitle').textContent = title;
-  document.title = `${title} — ZARDA`;
+  document.title = `${title} — MAVIEN`;
   $('cats').innerHTML = [{ id: '', label: t('all') }, ...(visible.some((p) => p.winter) ? [{ id: WINTER, label: `❄ ${t('winterChip')}` }] : []), ...CATEGORIES.filter((c) => visible.some((p) => p.category === c.id)).map((c) => ({ id: c.id, label: catName(c) }))]
     .map((c) => `<button class="chip" type="button" data-cat="${c.id}" aria-pressed="${c.id === state.category}">${esc(c.label)}</button>`).join('');
   $('fSizes').innerHTML = allSizes.map((s) => `<button class="opt" type="button" data-size="${esc(s)}" aria-pressed="${state.sizes.has(s)}">${esc(s)}</button>`).join('');
