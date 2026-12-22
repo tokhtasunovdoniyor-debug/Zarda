@@ -48,7 +48,7 @@ function buildMessage(orderId, customer, lines, total, now, lang = 'ru') {
   const demo = STORE.demo || lines.some((l) => l.sample);
   const items = lines.map((l, i) => `${i + 1}. ${l.name}\n   Арт. ${l.id} · Размер ${l.size} · ${l.color}\n   ${l.qty} × ${fmt(l.price)} = ${fmt(l.total)} сум${/^tg\d+/.test(l.id) ? `\n   Пост: https://t.me/${STORE.channel}/${l.id.slice(2).split('-')[0]}` : ''}`).join('\n');
   const text = [
-    `${demo ? '[DEMO] ' : ''}🛍 ZARDA.SHOP — НОВЫЙ ЗАКАЗ`,
+    `${demo ? '[DEMO] ' : ''}🛍 MAVIEN — НОВЫЙ ЗАКАЗ`,
     `№ ${orderId}`,
     `🕒 ${when} (Ташкент)`,
     '',
