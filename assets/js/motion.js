@@ -94,12 +94,12 @@ function hero(gsap, ScrollTrigger, SplitText) {
   if (split) tl.from(split.words, { yPercent: 115, duration: 1.3, stagger: 0.06 }, 0.55);
   tl.fromTo(buttons, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.1 }, 1.0);
 
-  // Rotating badge «NEW COLLECTION · ZARDA ·» (a React Bits «circular text» idea, built with GSAP).
+  // Rotating badge «NEW COLLECTION · MAVIEN ·» (a React Bits «circular text» idea, built with GSAP).
   const badge = document.createElement('a');
   badge.className = 'hero-badge';
   badge.href = '/catalog?sort=new';
   badge.setAttribute('aria-label', t('new'));
-  const text = `${t('badgeText')} · ZARDA · ${t('badgeText')} · ZARDA · `;
+  const text = `${t('badgeText')} · MAVIEN · ${t('badgeText')} · MAVIEN · `;
   badge.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="hbPath" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs>
     <text><textPath href="#hbPath" textLength="236">${text}</textPath></text></svg><span aria-hidden="true">✦</span>`;
   el.append(badge);
@@ -276,13 +276,13 @@ function steps(gsap) {
   gsap.from(list.querySelectorAll('.step-n'), { yPercent: 60, duration: 1.4, ease: 'expo.out', stagger: 0.12, scrollTrigger: { trigger: list, start: 'top 85%', once: true } });
 }
 
-// ---- page transitions: a dark «ZARDA» curtain covers the page before an internal link opens ----
+// ---- page transitions: a dark «MAVIEN» curtain covers the page before an internal link opens ----
 // The next page lifts the same curtain with CSS (html.pt-in, set in lang.js before the first paint).
 function pageTransitions(gsap) {
   const cover = document.createElement('div');
   cover.className = 'pt-cover';
   cover.setAttribute('aria-hidden', 'true');
-  cover.innerHTML = '<span>ZARDA</span>';
+  cover.innerHTML = '<span>MAVIEN</span>';
   document.body.append(cover);
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -310,14 +310,14 @@ function progress(gsap) {
   gsap.fromTo(bar, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 0.3 } });
 }
 
-// ---- giant ZARDA at the bottom of the footer, letters rise as the page ends ---------
+// ---- giant MAVIEN at the bottom of the footer, letters rise as the page ends ---------
 function footerMark(gsap) {
   const ftr = document.querySelector('.ftr');
   if (!ftr) return;
   const mark = document.createElement('div');
   mark.className = 'ftr-mark';
   mark.setAttribute('aria-hidden', 'true');
-  mark.innerHTML = 'ZARDA'.split('').map((l) => `<span><b>${l}</b></span>`).join('');
+  mark.innerHTML = 'MAVIEN'.split('').map((l) => `<span><b>${l}</b></span>`).join('');
   ftr.append(mark);
   gsap.from(mark.querySelectorAll('b'), { yPercent: 105, ease: 'none', stagger: 0.08, scrollTrigger: { trigger: mark, start: 'top bottom', end: 'bottom bottom', scrub: 0.6 } });
 }

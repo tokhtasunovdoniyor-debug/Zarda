@@ -5,7 +5,7 @@
   try {
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.documentElement.classList.add('motion-pending');
-      // Came here through a link on the site: lift the «ZARDA» curtain (motion.js lowered it on the previous page).
+      // Came here through a link on the site: lift the «MAVIEN» curtain (motion.js lowered it on the previous page).
       if (sessionStorage.getItem('zarda_pt')) {
         sessionStorage.removeItem('zarda_pt');
         document.documentElement.classList.add('pt-in');
