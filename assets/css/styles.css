@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ZARDA.SHOP — design system (mobile-first; tuned for iPhone Safari)
+   MAVIEN — design system (mobile-first; tuned for iPhone Safari)
    ========================================================================== */
 :root {
   --ink: #141414;
@@ -617,7 +617,7 @@ html.motion .winter.is-pinned .winter-rail { overflow: visible; scroll-snap-type
 /* ---- home: Telegram band -------------------------------------------------------- */
 .tg-band { position: relative; overflow: hidden; background: var(--bone); margin-bottom: 56px; }
 @media (min-width: 768px) { .tg-band { margin-bottom: 96px; } }
-.tg-band::before { content: 'ZARDA'; position: absolute; right: -2vw; bottom: -6vw; font-family: var(--serif); font-size: 34vw; line-height: 1; color: rgba(140,127,112,.09); pointer-events: none; white-space: nowrap; }
+.tg-band::before { content: 'MAVIEN'; position: absolute; right: -2vw; bottom: -6vw; font-family: var(--serif); font-size: 34vw; line-height: 1; color: rgba(140,127,112,.09); pointer-events: none; white-space: nowrap; }
 .tg-in { position: relative; padding-top: 72px; padding-bottom: 80px; display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
 @media (min-width: 768px) { .tg-in { padding-top: 120px; padding-bottom: 128px; } }
 .tg-title { font-size: clamp(42px, 7.4vw, 112px); line-height: .98; max-width: 16ch; }
@@ -630,7 +630,7 @@ html.motion .winter.is-pinned .winter-rail { overflow: visible; scroll-snap-type
 .pt-cover, html.pt-in body::after { position: fixed; inset: 0; z-index: 300; background: #0f0e0c; color: #f3eee6; display: grid; place-items: center; pointer-events: none; font-family: var(--serif); font-size: clamp(40px, 8vw, 104px); letter-spacing: .32em; text-indent: .32em; }
 .pt-cover { transform: translateY(100%); }
 .pt-cover span { display: block; }
-html.pt-in body::after { content: 'ZARDA'; animation: ptLift .8s cubic-bezier(.7, 0, .2, 1) .12s forwards; }
+html.pt-in body::after { content: 'MAVIEN'; animation: ptLift .8s cubic-bezier(.7, 0, .2, 1) .12s forwards; }
 @keyframes ptLift { to { transform: translateY(-100%); } }
 /* scroll progress */
 .scroll-progress { position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 60; background: var(--clay); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
